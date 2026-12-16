@@ -86,7 +86,7 @@ Es una aplicación web reactiva: una SPA en **React** servida por **Laravel**, q
 
 ## Puesta en marcha local
 
-Requisitos: PHP 8.3 o superior (con `iconv`, `intl`, `gd`, `zip`, `sodium`, `pdo_sqlite` o `pdo_mysql`), Composer 2, Node.js 22 y, opcionalmente, Docker.
+Requisitos: PHP 8.3 o superior, Composer 2, Node.js 22 y, opcionalmente, Docker. Extensiones de PHP: `iconv`, `intl`, `gd`, `zip`, `sodium`, `pdo_sqlite` (desarrollo y pruebas) y `pdo_mysql` (copia de la base de producción). Con `php -m` se ven las activas; si falta una, se activa su línea `extension=` en el `php.ini` (`php --ini` muestra cuál es) o, según la distribución, se instala su paquete (en Arch: `php-gd`, `php-sqlite`).
 
 ```bash
 cd jpjoyas
