@@ -12,8 +12,14 @@
 #   3. Copia la aplicación nueva.
 #   4. Deja en $WEB solo los archivos públicos del paquete, más lo que el
 #      servidor necesita (.htaccess, .well-known, cgi-bin y el enlace storage).
-#   5. Mantiene en .htaccess la redirección a https://jpjoyas.cl (sin www).
+#      index.php queda con la ruta absoluta de $APP.
+#   5. Mantiene en .htaccess la redirección a https:// (sin www) y, en los
+#      entornos de prueba, la cabecera que los deja fuera de los buscadores.
 #   6. Corre las migraciones, regenera las cachés y quita el mantenimiento.
+#
+# $APP, $WEB y el resto de las rutas vienen de _deploy/entorno.sh, que genera
+# deploy/build.sh según el entorno (produccion: ~/laravel y ~/public_html;
+# react: ~/laravel-react y ~/react.jpjoyas.cl).
 #
 # Si un paso falla, el sitio queda en mantenimiento y el error queda en el
 # registro; el contenido de .env y storage/ nunca se toca.
@@ -24,6 +30,10 @@ PKG="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HOME="${HOME:-$(getent passwd "$(id -un)" | cut -d: -f6)}"
 # shellcheck source=/dev/null
 source "$PKG/_deploy/entorno.sh"
+# Valores por defecto para paquetes generados antes de que existieran.
+ENTORNO_NOMBRE="${ENTORNO_NOMBRE:-produccion}"
+SITIO="${SITIO:-jpjoyas.cl}"
+NOINDEX="${NOINDEX:-false}"
 
 mkdir -p "$STATE_DIR"
 # Desde el botón de cPanel la salida también queda en el registro del cron.
@@ -41,10 +51,20 @@ if command -v flock >/dev/null 2>&1; then
 fi
 
 PAQUETE="$(git -C "$PKG" rev-parse HEAD 2>/dev/null || cat "$PKG/REVISION")"
-log "Desplegando $(cat "$PKG/REVISION") (paquete ${PAQUETE:0:7}) en $APP"
+log "Desplegando $(cat "$PKG/REVISION") (paquete ${PAQUETE:0:7}) en $SITIO: $APP y $WEB"
 
 # --- Comprobaciones previas: si algo falta, no se toca nada ------------------
 [ -f "$PKG/vendor/autoload.php" ] || falla "el paquete no trae vendor/"
+# Un entorno que no es produccion nunca escribe en las carpetas del sitio principal.
+if [ "$ENTORNO_NOMBRE" != produccion ]; then
+  for protegido in "$HOME/laravel" "$HOME/public_html"; do
+    for destino in "$APP" "$WEB"; do
+      [ "$(realpath -m "$destino")" != "$(realpath -m "$protegido")" ] \
+        || falla "el entorno $ENTORNO_NOMBRE no puede escribir en $protegido (sitio principal)"
+    done
+  done
+fi
+[ "$(realpath -m "$APP")" != "$(realpath -m "$WEB")" ] || falla "la aplicación y la raíz web no pueden ser la misma carpeta"
 [ -d "$WEB" ] || falla "no existe $WEB"
 [ -f "$APP/.env" ] || falla "falta $APP/.env (ver deploy/env.produccion.example)"
 grep -q '^APP_KEY=base64:' "$APP/.env" || falla "$APP/.env no tiene APP_KEY"
@@ -80,7 +100,9 @@ find "$WEB" -mindepth 1 -maxdepth 1 \
   -exec rm -rf {} +
 find "$PKG/public" -mindepth 1 -maxdepth 1 ! -name index.php ! -name .htaccess ! -name storage \
   -exec cp -R {} "$WEB/" \;
-cp "$PKG/_deploy/index.php" "$WEB/index.php"
+# index.php carga la aplicación desde la ruta absoluta de $APP.
+sed "s|^\$appPath = .*|\$appPath = '$APP';|" "$PKG/_deploy/index.php" > "$WEB/index.php"
+grep -qF "\$appPath = '$APP';" "$WEB/index.php" || falla "no se pudo escribir la ruta de la aplicación en index.php"
 ln -sfn "$APP/storage/app/public" "$WEB/storage"
 
 # --- 5. .htaccess ---------------------------------------------------------------
@@ -93,6 +115,9 @@ TMP_HTACCESS="$(mktemp "$WEB/.htaccess.XXXXXX")"
 {
   if [ "${FORCE_HTTPS:-true}" != "false" ]; then
     cat "$PKG/_deploy/htaccess-https.conf"
+  fi
+  if [ "$NOINDEX" = true ]; then
+    cat "$PKG/_deploy/htaccess-noindex.conf"
   fi
   awk '/^# BEGIN JPJoyas/{omitir=1} !omitir{print} /^# END JPJoyas/{omitir=0}' "$WEB/.htaccess"
 } > "$TMP_HTACCESS"

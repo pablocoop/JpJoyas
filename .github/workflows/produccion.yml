@@ -1,17 +1,30 @@
-# Construye el paquete de jpjoyas.cl y lo publica en la rama deploy-produccion.
+# Construye el paquete del sitio y lo publica en su rama de artefactos.
 #
 # Se ejecuta con cada push a la rama `produccion` (o a mano desde Actions).
-# El servidor lo instala solo: un cron de cPanel revisa deploy-produccion cada
-# 5 minutos y ejecuta _deploy/desplegar.sh cuando hay un paquete nuevo.
+# El servidor lo instala solo: un cron de cPanel revisa la rama del paquete cada
+# 5 minutos y ejecuta _deploy/desplegar.sh cuando hay uno nuevo.
+#
+# Entorno (S1-D19): mientras el sitio nuevo se prueba en react.jpjoyas.cl, cada
+# push construye `react` (rama deploy-react). Para reemplazar jpjoyas.cl, cambiar
+# el valor por defecto de ENTORNO a `produccion` (rama deploy-produccion).
 name: Produccion
 
 on:
   push:
     branches: [produccion]
   workflow_dispatch:
+    inputs:
+      entorno:
+        description: Paquete que se construye
+        type: choice
+        options: [react, produccion]
+        default: react
 
 permissions:
   contents: write
+
+env:
+  ENTORNO: ${{ inputs.entorno || 'react' }}
 
 concurrency:
   group: produccion
@@ -43,8 +56,8 @@ jobs:
       - name: Preparar entorno de tests
         run: cp .env.example .env && composer install --no-interaction --no-progress && php artisan key:generate
 
-      - name: Construir y publicar deploy-produccion
+      - name: Construir y publicar el paquete (${{ env.ENTORNO }})
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          deploy/build.sh produccion --push
+          deploy/build.sh "$ENTORNO" --push

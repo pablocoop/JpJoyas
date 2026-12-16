@@ -63,7 +63,7 @@ log "Paquete nuevo en $BRANCH: ${NUEVO:0:7}"
 
 # Se ejecuta la versión de desplegar.sh que trae el paquete nuevo.
 if /bin/bash "$REPO/_deploy/desplegar.sh"; then
-  avisar "jpjoyas.cl actualizado a $(cat "$REPO/REVISION") (paquete ${NUEVO:0:7})."
+  avisar "${SITIO:-jpjoyas.cl} actualizado a $(cat "$REPO/REVISION") (paquete ${NUEVO:0:7})."
   "$GIT" gc --auto --quiet || true
 else
   echo "$NUEVO" > "$STATE_DIR/fallido"

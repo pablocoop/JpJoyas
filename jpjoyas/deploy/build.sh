@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 #
-# Construye el paquete desplegable de la aplicación y lo deja en la rama de
-# artefactos deploy-produccion, que el servidor clona con cPanel (Git Version
-# Control) e instala con _deploy/desplegar.sh.
+# Construye el paquete desplegable de la aplicación y lo deja en una rama de
+# artefactos, que el servidor clona con cPanel (Git Version Control) e instala
+# con _deploy/desplegar.sh.
+#
+# Entornos:
+#   produccion  rama deploy-produccion → ~/laravel y ~/public_html (jpjoyas.cl)
+#   react       rama deploy-react → ~/laravel-react y ~/react.jpjoyas.cl
+#               (react.jpjoyas.cl, sitio de pruebas fuera de los buscadores)
 #
 # El servidor no tiene Node.js ni terminal: todo lo que requiere compilación
 # (dependencias de Composer y la SPA) llega listo en el paquete.
 #
 # Uso:
-#   deploy/build.sh produccion [--push] [--skip-tests]
+#   deploy/build.sh <produccion|react> [--push] [--skip-tests]
 #
 #   --push        publica la rama de artefactos en origin
 #   --skip-tests  omite la ejecución de tests (solo para pruebas del script)
@@ -31,11 +36,22 @@ for arg in "$@"; do
   esac
 done
 
-if [ "$ENVIRONMENT" != produccion ]; then
-  echo "Uso: deploy/build.sh produccion [--push] [--skip-tests]" >&2
-  exit 2
-fi
-BRANCH="deploy-produccion"
+# Las rutas del servidor quedan escritas con $HOME literal: se resuelven allá.
+# shellcheck disable=SC2016
+case "$ENVIRONMENT" in
+  produccion)
+    BRANCH="deploy-produccion"; SITE="jpjoyas.cl"; NOINDEX=false
+    APP_DEFAULT='$HOME/laravel'; WEB_DEFAULT='$HOME/public_html'; STATE_DEFAULT='$HOME/despliegue-jpjoyas'
+    ;;
+  react)
+    BRANCH="deploy-react"; SITE="react.jpjoyas.cl"; NOINDEX=true
+    APP_DEFAULT='$HOME/laravel-react'; WEB_DEFAULT='$HOME/react.jpjoyas.cl'; STATE_DEFAULT='$HOME/despliegue-react'
+    ;;
+  *)
+    echo "Uso: deploy/build.sh <produccion|react> [--push] [--skip-tests]" >&2
+    exit 2
+    ;;
+esac
 
 PHP_BIN="${PHP_BIN:-/usr/local/bin/php}"
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -68,14 +84,17 @@ echo "==> Compilando la SPA"
 
 # Scripts y archivos que se usan en el servidor al instalar el paquete.
 mkdir -p "$PKG/_deploy"
-cp "$APP_DIR"/deploy/servidor/{desplegar.sh,actualizar.sh,htaccess-https.conf,index.php} "$PKG/_deploy/"
+cp "$APP_DIR"/deploy/servidor/{desplegar.sh,actualizar.sh,htaccess-https.conf,htaccess-noindex.conf,index.php} "$PKG/_deploy/"
 cat > "$PKG/_deploy/entorno.sh" <<ENTORNO
-# Rutas del servidor. Lo genera deploy/build.sh.
-APP="\${JPJOYAS_APP:-\$HOME/laravel}"
-WEB="\${JPJOYAS_WEB:-\$HOME/public_html}"
+# Entorno $ENVIRONMENT ($SITE): rutas del servidor. Lo genera deploy/build.sh.
+ENTORNO_NOMBRE="$ENVIRONMENT"
+SITIO="$SITE"
+APP="\${JPJOYAS_APP:-$APP_DEFAULT}"
+WEB="\${JPJOYAS_WEB:-$WEB_DEFAULT}"
 PHP="\${JPJOYAS_PHP:-$PHP_BIN}"
 BRANCH="$BRANCH"
-STATE_DIR="\${JPJOYAS_STATE_DIR:-\$HOME/despliegue-jpjoyas}"
+STATE_DIR="\${JPJOYAS_STATE_DIR:-$STATE_DEFAULT}"
+NOINDEX="$NOINDEX"
 ENTORNO
 cp "$APP_DIR/deploy/cpanel.yml" "$PKG/.cpanel.yml"
 
@@ -103,7 +122,9 @@ cp -a "$PKG/." "$WORK_DIR/branch/"
 printf '* -text\n' > "$WORK_DIR/branch/.gitattributes"
 # El índice se arma desde cero: con la copia anterior, git podía dar por igual
 # un archivo del mismo tamaño escrito en el mismo segundo (por ejemplo REVISION).
-git -C "$WORK_DIR/branch" rm -r -q --cached --ignore-unmatch .
+# (read-tree --empty también funciona en una rama huérfana recién creada,
+# donde "git rm --cached" se niega porque el índice difiere de los archivos.)
+git -C "$WORK_DIR/branch" read-tree --empty
 git -C "$WORK_DIR/branch" add -A -f
 if git -C "$WORK_DIR/branch" diff --cached --quiet; then
   echo "Sin cambios respecto del último paquete."

@@ -1,6 +1,7 @@
 ---
-# Tarea que cPanel ejecuta al desplegar jpjoyas.cl
-# (Git Version Control → Deploy HEAD Commit). El mismo script lo usa el cron
+# Tarea que cPanel ejecuta al desplegar (Git Version Control → Deploy HEAD
+# Commit). El sitio y las rutas dependen de la rama del paquete:
+# deploy-produccion (jpjoyas.cl) o deploy-react (react.jpjoyas.cl). El mismo script lo usa el cron
 # de despliegue automático (_deploy/actualizar.sh).
 deployment:
   tasks:
