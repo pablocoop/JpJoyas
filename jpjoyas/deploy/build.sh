@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 #
 # Construye el paquete desplegable de la aplicación y lo deja en una rama de
-# artefactos que cPanel (Git Version Control) clona y despliega con .cpanel.yml.
+# artefactos, que el servidor clona con cPanel (Git Version Control) e instala
+# con _deploy/desplegar.sh.
+#
+# Entornos:
+#   produccion  rama deploy-produccion → ~/laravel y ~/public_html (jpjoyas.cl)
+#   react       rama deploy-react → ~/laravel-react y ~/react.jpjoyas.cl
+#               (react.jpjoyas.cl, sitio de pruebas fuera de los buscadores)
 #
 # El servidor no tiene Node.js ni terminal: todo lo que requiere compilación
 # (dependencias de Composer y la SPA) llega listo en el paquete.
 #
 # Uso:
-#   deploy/build.sh <entorno> [--push] [--skip-tests]
+#   deploy/build.sh <produccion|react> [--push] [--skip-tests]
 #
-#   entorno       produccion  jpjoyas.cl (rama de artefactos deploy-produccion)
-#                 beta        beta.jpjoyas.cl (rama deploy-beta; aún sin configurar en cPanel)
 #   --push        publica la rama de artefactos en origin
 #   --skip-tests  omite la ejecución de tests (solo para pruebas del script)
 #
@@ -32,21 +36,19 @@ for arg in "$@"; do
   esac
 done
 
+# Las rutas del servidor quedan escritas con $HOME literal: se resuelven allá.
+# shellcheck disable=SC2016
 case "$ENVIRONMENT" in
   produccion)
-    BRANCH="deploy-produccion"
-    TEMPLATE="cpanel.produccion.yml.template"
-    APP_PATH="/home1/jpjoyas/laravel"
-    WEB_PATH="/home1/jpjoyas/public_html"
+    BRANCH="deploy-produccion"; SITE="jpjoyas.cl"; NOINDEX=false
+    APP_DEFAULT='$HOME/laravel'; WEB_DEFAULT='$HOME/public_html'; STATE_DEFAULT='$HOME/despliegue-jpjoyas'
     ;;
-  beta)
-    BRANCH="deploy-beta"
-    TEMPLATE="cpanel.yml.template"
-    APP_PATH="/home1/jpjoyas/beta-app"
-    WEB_PATH=""
+  react)
+    BRANCH="deploy-react"; SITE="react.jpjoyas.cl"; NOINDEX=true
+    APP_DEFAULT='$HOME/laravel-react'; WEB_DEFAULT='$HOME/react.jpjoyas.cl'; STATE_DEFAULT='$HOME/despliegue-react'
     ;;
   *)
-    echo "Uso: deploy/build.sh produccion|beta [--push] [--skip-tests]" >&2
+    echo "Uso: deploy/build.sh <produccion|react> [--push] [--skip-tests]" >&2
     exit 2
     ;;
 esac
@@ -80,18 +82,27 @@ find "$PKG/vendor" -name .git -prune -exec rm -rf {} +
 echo "==> Compilando la SPA"
 (cd "$PKG" && npm ci --no-audit --no-fund && npm run build && rm -rf node_modules)
 
-# Front controller de producción (public_html/index.php apunta a ../laravel).
-mkdir -p "$PKG/_web"
-cp "$APP_DIR/deploy/public_html/index.php" "$PKG/_web/index.php"
+# Scripts y archivos que se usan en el servidor al instalar el paquete.
+mkdir -p "$PKG/_deploy"
+cp "$APP_DIR"/deploy/servidor/{desplegar.sh,actualizar.sh,htaccess-https.conf,htaccess-noindex.conf,index.php} "$PKG/_deploy/"
+cat > "$PKG/_deploy/entorno.sh" <<ENTORNO
+# Entorno $ENVIRONMENT ($SITE): rutas del servidor. Lo genera deploy/build.sh.
+ENTORNO_NOMBRE="$ENVIRONMENT"
+SITIO="$SITE"
+APP="\${JPJOYAS_APP:-$APP_DEFAULT}"
+WEB="\${JPJOYAS_WEB:-$WEB_DEFAULT}"
+PHP="\${JPJOYAS_PHP:-$PHP_BIN}"
+BRANCH="$BRANCH"
+STATE_DIR="\${JPJOYAS_STATE_DIR:-$STATE_DEFAULT}"
+NOINDEX="$NOINDEX"
+ENTORNO
+cp "$APP_DIR/deploy/cpanel.yml" "$PKG/.cpanel.yml"
 
 # Archivos que no deben llegar al servidor.
 rm -rf "$PKG/tests" "$PKG/e2e" "$PKG/deploy" "$PKG/.env" "$PKG"/*.zip "$PKG/public"/*.zip "$PKG/public/public" \
   "$PKG/public/images/contra.txt" "$PKG/storage" "$PKG/node_modules" \
   "$PKG"/{playwright.config.ts,vite.config.ts,vitest.config.ts,tsconfig.json,docker-compose.yml,phpunit.xml,package.json,package-lock.json}
 
-echo "==> Generando .cpanel.yml"
-sed -e "s#__DEPLOY_PATH__#$APP_PATH#g" -e "s#__APP_PATH__#$APP_PATH#g" -e "s#__WEB_PATH__#$WEB_PATH#g" -e "s#__PHP_BIN__#$PHP_BIN#g" \
-  "$APP_DIR/deploy/$TEMPLATE" > "$PKG/.cpanel.yml"
 echo "$SOURCE_SHA" > "$PKG/REVISION"
 
 echo "==> Actualizando la rama $BRANCH"
@@ -109,6 +120,11 @@ find "$WORK_DIR/branch" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a "$PKG/." "$WORK_DIR/branch/"
 # Los archivos se guardan tal cual (sin normalizar finales de línea).
 printf '* -text\n' > "$WORK_DIR/branch/.gitattributes"
+# El índice se arma desde cero: con la copia anterior, git podía dar por igual
+# un archivo del mismo tamaño escrito en el mismo segundo (por ejemplo REVISION).
+# (read-tree --empty también funciona en una rama huérfana recién creada,
+# donde "git rm --cached" se niega porque el índice difiere de los archivos.)
+git -C "$WORK_DIR/branch" read-tree --empty
 git -C "$WORK_DIR/branch" add -A -f
 if git -C "$WORK_DIR/branch" diff --cached --quiet; then
   echo "Sin cambios respecto del último paquete."
@@ -119,5 +135,5 @@ fi
 
 if [ "$PUSH" = true ]; then
   git -C "$WORK_DIR/branch" push --quiet origin "$BRANCH"
-  echo "Rama $BRANCH publicada. En cPanel: Git Version Control → Update from Remote → Deploy HEAD Commit."
+  echo "Rama $BRANCH publicada. El servidor la instala con el cron de despliegue (o Deploy HEAD Commit en cPanel)."
 fi

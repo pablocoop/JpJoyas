@@ -3,10 +3,11 @@
 /*
 | Front controller de producción.
 |
-| En el hosting la aplicación vive en /home1/jpjoyas/laravel y la raíz web del
-| dominio es /home1/jpjoyas/public_html (no se puede cambiar en un cPanel
-| compartido). Este archivo reemplaza a public/index.php en public_html y
-| apunta a la aplicación en ../laravel. Lo copian las tareas de despliegue.
+| En el hosting la aplicación vive fuera de la web (~/laravel o ~/laravel-react)
+| y la raíz web es otra carpeta (~/public_html o ~/react.jpjoyas.cl). Este
+| archivo reemplaza a public/index.php en la raíz web. Lo copia
+| deploy/servidor/desplegar.sh, que reemplaza la línea de $appPath por la ruta
+| absoluta de la aplicación del entorno.
 */
 
 use Illuminate\Foundation\Application;

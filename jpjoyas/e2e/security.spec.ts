@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Seguridad', () => {
     // Nunca contra producción: si una de estas rutas volviera a existir, la
-    // prueba la ejecutaría. Usar solo en local o beta.
+    // prueba la ejecutaría. Usar solo en local.
     test('E2E-08 las rutas de mantenimiento ya no existen', async ({ request }) => {
         test.skip(Boolean(process.env.E2E_BASE_URL?.includes('://jpjoyas.cl')), 'No se ejecuta contra producción');
 
