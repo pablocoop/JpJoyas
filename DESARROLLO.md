@@ -103,7 +103,7 @@ flowchart LR
 - Se sanea al guardar, para que lo almacenado sea seguro, y otra vez al entregar por la API, porque hay contenido antiguo que nunca pasó por el sanitizador.
 - La SPA muestra ese HTML con `RichContent` (`dangerouslySetInnerHTML`). Solo se usa con HTML que viene de la API.
 
-**DD-12 · Contenido nuevo en `content_html`; el contenido antiguo de Trix se lee sin migrarlo.** Las publicaciones escritas con Trix guardan su cuerpo en la tabla `rich_texts` (paquete `tonysm/rich-text-laravel`). Las nuevas, escritas con Tiptap, guardan HTML saneado en `blog_posts.content_html`. `BlogPost::html()` usa `content_html` si existe y, si no, el contenido de Trix. Al editar una publicación antigua, su contenido pasa a `content_html`.
+**DD-12 · Contenido nuevo en `content_html`; el contenido antiguo de Trix se lee sin migrarlo.** Las publicaciones escritas con Trix guardan su cuerpo en la tabla `rich_texts` (paquete `tonysm/rich-text-laravel`). Las nuevas, escritas con Tiptap, guardan HTML saneado en `blog_posts.content_html`. `BlogPost::html()` usa `content_html` si existe y, si no, el contenido de Trix renderizado con `render()`, que convierte los adjuntos (`<rich-text-attachment>`) en `<figure><img>`. `toHtml()` los dejaría crudos y el saneamiento los eliminaría; esto se detectó al probar con la copia de la base de producción. Al editar una publicación antigua, su contenido pasa a `content_html`.
 
 - *Por qué:* evita una migración de datos riesgosa con pocos posts y deja el modelo listo para agregar `content_json` cuando el editor lo necesite.
 

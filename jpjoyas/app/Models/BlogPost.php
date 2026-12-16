@@ -117,11 +117,16 @@ class BlogPost extends Model
         return preg_match('/<img[^>]+src="([^"]+)"/i', $this->html(), $match) ? html_entity_decode($match[1]) : null;
     }
 
+    /**
+     * HTML de una publicación escrita con Trix. render() convierte los
+     * adjuntos (<rich-text-attachment>) en <figure><img>; toHtml() los dejaría
+     * crudos y el saneamiento los eliminaría.
+     */
     private function legacyHtml(): string
     {
         $body = $this->body;
 
-        return $body ? (string) $body->toHtml() : '';
+        return $body ? (string) $body->render() : '';
     }
 
     /** @return list<string> Rutas en el disco público de las imágenes del contenido. */

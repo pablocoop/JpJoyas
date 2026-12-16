@@ -50,11 +50,17 @@ class BlogTest extends TestCase
     public function test_legacy_trix_posts_are_still_readable(): void
     {
         $post = BlogPost::factory()->create(['title' => 'Antigua', 'content_html' => null]);
-        $post->body = '<div>Texto escrito con <strong>Trix</strong></div>';
+        $post->body = '<div>Texto escrito con <strong>Trix</strong><br>'
+            .'<rich-text-attachment content-type="image" url="https://jpjoyas.cl/storage/trix-images/foto.jpg" width="1080" height="1080"></rich-text-attachment></div>';
         $post->save();
 
-        $html = $this->getJson('/api/blog/antigua')->assertOk()->json('data.html');
+        $response = $this->getJson('/api/blog/antigua')->assertOk();
+
+        $html = $response->json('data.html');
         $this->assertStringContainsString('<strong>Trix</strong>', $html);
+        $this->assertStringContainsString('<img src="https://jpjoyas.cl/storage/trix-images/foto.jpg"', $html);
+        $this->assertStringNotContainsString('rich-text-attachment', $html);
+        $this->assertSame('https://jpjoyas.cl/storage/trix-images/foto.jpg', $this->getJson('/api/blog')->json('data.0.cover_image_url'));
     }
 
     public function test_slugs_are_unique_and_stable(): void
