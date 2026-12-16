@@ -190,16 +190,19 @@ El hosting es un cPanel compartido sin terminal ni Node.js. El código se compil
 
 | Rama | Contenido |
 |---|---|
-| `produccion` | Código fuente de lo que está (o estará) en jpjoyas.cl |
+| `jpjoyas-react-remake` | Rama de desarrollo. Los cambios se hacen aquí y llegan a producción por pull request |
+| `produccion` | Código fuente de lo que está en jpjoyas.cl. Solo recibe merges de pull requests desde `jpjoyas-react-remake`; no se hacen commits directos |
 | `deploy-produccion` | Paquete compilado (código + `vendor/` + `public/build` + `_deploy/` + `.cpanel.yml`). La genera el script; no se edita a mano |
 
-1. Un push a `produccion` ejecuta el workflow **Produccion** de GitHub Actions, que corre `jpjoyas/deploy/build.sh produccion --push`: tests, compilación de la SPA, dependencias de producción y publicación en `deploy-produccion`. También se puede ejecutar el script en local (requiere PHP 8.3+, Composer y Node 22).
-2. En el servidor, un cron de cPanel ejecuta cada 5 minutos `_deploy/actualizar.sh` desde el clon de `deploy-produccion` (`~/repos/jpjoyas`). Si hay un paquete nuevo, lo descarga y ejecuta `_deploy/desplegar.sh`. El botón *Deploy HEAD Commit* de cPanel (Git Version Control) ejecuta el mismo script, por ejemplo para reintentar un despliegue.
+Para publicar: abrir en GitHub un pull request de `jpjoyas-react-remake` hacia `produccion` y hacer el merge con *Create a merge commit* (con *Squash* o *Rebase*, las dos ramas quedan con commits distintos para los mismos cambios y los siguientes pull requests generan conflictos).
+
+1. El merge de un pull request en `produccion` (o cualquier push a esa rama) ejecuta el workflow **Produccion** de GitHub Actions, que corre `jpjoyas/deploy/build.sh produccion --push`: tests, compilación de la SPA, dependencias de producción y publicación en `deploy-produccion`. También se puede ejecutar el script en local (requiere PHP 8.3+, Composer y Node 22).
+2. En el servidor, un cron de cPanel ejecuta cada 5 minutos `_deploy/actualizar.sh` desde el clon de `deploy-produccion` (`~/repositories/JpJoyas`). Si hay un paquete nuevo, lo descarga y ejecuta `_deploy/desplegar.sh`. El botón *Deploy HEAD Commit* de cPanel (Git Version Control) ejecuta el mismo script, por ejemplo para reintentar un despliegue.
 3. `desplegar.sh` pone el sitio en mantenimiento, borra la aplicación anterior en `~/laravel` (salvo `.env` y `storage/`), copia la nueva y deja en `~/public_html` solo los archivos públicos del paquete (conserva `.htaccess`, `.well-known`, `cgi-bin` y el enlace `storage`). Luego agrega a `.htaccess` la redirección a `https://jpjoyas.cl`, ejecuta las migraciones, regenera las cachés y vuelve a abrir el sitio.
 
 | Ruta en el servidor | Contenido |
 |---|---|
-| `~/repos/jpjoyas` | Clon de `deploy-produccion` (Git Version Control) |
+| `~/repositories/JpJoyas` | Clon de `deploy-produccion` (Git Version Control). Los scripts no dependen de esta ruta: calculan la suya |
 | `~/laravel` | Aplicación. `.env` y `storage/` viven solo aquí y el despliegue no los toca |
 | `~/public_html` | Raíz web. Lo administra el despliegue: un archivo que deba publicarse va en `jpjoyas/public/` del repositorio |
 | `~/despliegue-jpjoyas` | `registro.log` de cada despliegue y el último paquete instalado (`desplegado`) o fallido (`fallido`) |

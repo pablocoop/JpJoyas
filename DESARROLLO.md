@@ -210,7 +210,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  P["push a produccion"] --> CI["GitHub Actions<br/>deploy/build.sh produccion --push"]
+  PR["pull request<br/>jpjoyas-react-remake → produccion"] --> P["merge en produccion"] --> CI["GitHub Actions<br/>deploy/build.sh produccion --push"]
   CI -->|"tests, npm run build,<br/>composer install --no-dev"| R["rama deploy-produccion<br/>(código + vendor + public/build + _deploy/)"]
   R -->|"cron cada 5 min:<br/>_deploy/actualizar.sh"| D["_deploy/desplegar.sh"]
   B["cPanel: Deploy HEAD Commit<br/>(.cpanel.yml)"] --> D

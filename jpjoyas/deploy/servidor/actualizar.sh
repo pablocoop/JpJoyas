@@ -2,7 +2,9 @@
 #
 # Despliegue automático. Pensado para un cron de cPanel cada 5 minutos:
 #
-#   */5 * * * * /bin/bash $HOME/repos/jpjoyas/_deploy/actualizar.sh
+#   */5 * * * * /bin/bash $HOME/repositories/JpJoyas/_deploy/actualizar.sh
+#
+# (la ruta es la del clon en Git Version Control; el script calcula la suya)
 #
 # Consulta en GitHub la rama del paquete. Si trae un paquete que aún no se
 # instaló, actualiza la copia del repositorio en el servidor y ejecuta
