@@ -113,7 +113,7 @@ git -C "$WORK_DIR/branch" add -A -f
 if git -C "$WORK_DIR/branch" diff --cached --quiet; then
   echo "Sin cambios respecto del último paquete."
 else
-  git -C "$WORK_DIR/branch" commit --quiet -m "Paquete $ENVIRONMENT desde $SOURCE_SHA"
+  git -C "$WORK_DIR/branch" commit --quiet -m "build(deploy): Genera el paquete $ENVIRONMENT desde $SOURCE_SHA."
   echo "Commit creado en $BRANCH."
 fi
 
