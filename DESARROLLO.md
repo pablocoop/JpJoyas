@@ -220,8 +220,8 @@ flowchart LR
 
 - `deploy/build.sh` arma el paquete con `git archive` (solo archivos versionados). Excluye tests, `e2e/`, `deploy/`, archivos `.zip` y la configuración de herramientas de desarrollo.
 - El script instala `vendor/` con `--prefer-dist` y borra cualquier `.git` dentro: un paquete instalado desde git quedaría como submódulo vacío en la rama de artefactos.
-- La rama de artefactos lleva `.gitattributes` con `* -text`, para guardar los archivos sin normalizar los finales de línea.
-- El paquete trae `_deploy/` con los scripts del servidor (`deploy/servidor/`) y `entorno.sh`, que fija las rutas: `~/laravel`, `~/public_html`, el PHP de línea de comandos (`PHP_BIN`, por defecto `/usr/local/bin/php`, PHP 8.3) y `~/despliegue-jpjoyas` para el registro. Las rutas son relativas a `$HOME`, así que no dependen de en qué disco (`/home1`, `/home3`) esté la cuenta.
+- La rama de artefactos lleva `.gitattributes` con `* -text`, para guardar los archivos sin normalizar los finales de línea. Su índice se arma desde cero en cada paquete con `git read-tree --empty`, que también funciona la primera vez, cuando la rama se crea huérfana (`git rm --cached` fallaba en ese caso).
+- El paquete trae `_deploy/` con los scripts del servidor (`deploy/servidor/`) y `entorno.sh`, que fija las rutas: `~/laravel`, `~/public_html`, el PHP de línea de comandos (`PHP_BIN`, por defecto `/usr/local/bin/php`, PHP 8.3) y `~/despliegue-jpjoyas` para el registro (entorno `produccion`; las del entorno `react` están en DD-39). Las rutas son relativas a `$HOME`, así que no dependen de en qué disco (`/home1`, `/home3`) esté la cuenta.
 - `.cpanel.yml` (copia de `deploy/cpanel.yml`) tiene una sola tarea: ejecutar `_deploy/desplegar.sh`. El botón de cPanel y el cron usan el mismo script.
 - El cron (`_deploy/actualizar.sh`) consulta GitHub con `git fetch`. Si el último paquete no es el instalado (`~/despliegue-jpjoyas/desplegado`), actualiza el clon con `git checkout -B` + `reset --hard` y despliega. Solo escribe en la salida estándar, que cPanel envía por correo, cuando instala un paquete o cuando algo falla. Un paquete fallido queda en `~/despliegue-jpjoyas/fallido` y no se reintenta hasta que llega otro, para no reinstalar cada 5 minutos un paquete roto.
 - Se eligió un cron que consulta GitHub en lugar de que GitHub Actions llame a la API de cPanel: así no hay que guardar un token de cPanel (que da acceso completo a la cuenta) en los secretos del repositorio. El costo es una demora de hasta 5 minutos.
@@ -230,7 +230,7 @@ flowchart LR
 **DD-37 · Aplicación fuera de la raíz web y `public_html` aparte.** La raíz web del dominio principal (`public_html`) no se puede cambiar en un cPanel compartido. Por eso:
 
 - la aplicación vive en `~/laravel`, fuera de la web;
-- `public_html/index.php` es `deploy/servidor/index.php`: carga la aplicación desde `../laravel` y llama a `usePublicPath(__DIR__)`, para que `public_path()` (manifiesto de Vite y enlace `storage`) apunte a `public_html`;
+- `public_html/index.php` es `deploy/servidor/index.php`: carga la aplicación desde la ruta absoluta que escribe `desplegar.sh` (`~/laravel`, o `~/laravel-react` en el entorno `react`, DD-39) y llama a `usePublicPath(__DIR__)`, para que `public_path()` (manifiesto de Vite y enlace `storage`) apunte a `public_html`;
 - `public_html/storage` es un enlace a `laravel/storage/app/public`, recreado en cada despliegue con `ln -sfn`.
 
 **DD-38 · Qué hace y qué no toca el despliegue.**
@@ -247,6 +247,18 @@ flowchart LR
 | No toca | `laravel/.env`, `laravel/storage/` (imágenes subidas, registros) ni las partes de `.htaccess` fuera del bloque |
 
 Se probó en un servidor simulado (Apache con `.htaccess`, PHP 8.3, la estructura de la cuenta y la copia real de `laravel/` y `public_html/` del sitio anterior): primera instalación desde el botón de cPanel, despliegue automático por cron, un segundo despliegue (el bloque de `.htaccess` no se duplica), un paquete con una migración que falla, un `.env` ausente y el mantenimiento con `vendor/` ausente.
+
+**DD-39 · Entorno `react` en `react.jpjoyas.cl` (S1-D19).** Antes de reemplazar el sitio actual, la versión nueva se publica en un subdominio con su propia aplicación, raíz web y base de datos, sin tocar `~/laravel` ni `~/public_html`:
+
+- `deploy/build.sh react` publica la rama `deploy-react` con un `entorno.sh` que fija `~/laravel-react`, `~/react.jpjoyas.cl` y `~/despliegue-react`, y `NOINDEX=true`. `deploy/build.sh produccion` sigue igual (`deploy-produccion`).
+- El workflow **Produccion** construye `react` con cada push a `produccion`; a mano se puede elegir el entorno. Para reemplazar `jpjoyas.cl` se cambia el valor por defecto de `ENTORNO` a `produccion`.
+- `desplegar.sh` escribe en `index.php` la ruta absoluta de la aplicación. Antes era `../laravel` fijo, y desde `~/react.jpjoyas.cl` habría cargado la aplicación del sitio actual.
+- Un entorno distinto de `produccion` se detiene, sin tocar nada, si `APP` o `WEB` apuntan a `~/laravel` o `~/public_html`.
+- Con `NOINDEX=true`, `.htaccess` lleva un segundo bloque `# BEGIN JPJoyas` con `Header always set X-Robots-Tag "noindex, nofollow"`, para que los buscadores no indexen el subdominio como copia de `jpjoyas.cl`.
+- La sesión no se comparte: el `.env` de `react` usa `SESSION_DOMAIN` vacío y `SESSION_COOKIE=jpjoyas_react_session`, y el del sitio actual pasó de `SESSION_DOMAIN=jpjoyas.cl` a vacío. Con el dominio puesto, las cookies del sitio actual llegaban al subdominio y chocaban con las de la SPA (419).
+- La base `jpjoyas_react` es una copia de `jpjoyas_db`: las migraciones nuevas no tocan la base real, y lo que se publique desde React (contenido en `content_html`) no aparece vacío en el sitio actual.
+
+Se probó con el build completo del entorno `react` (Composer y npm simulados) y un servidor simulado con el sitio actual al lado: primer despliegue, segundo despliegue (los bloques de `.htaccess` no se duplican), despliegue automático por cron, cron sin paquete nuevo y el bloqueo con `APP` o `WEB` en las carpetas del sitio principal. En todos los casos `~/laravel` y `~/public_html` quedaron idénticos.
 
 **DD-34 · Ejecutar comandos en el servidor sin terminal.** Cuando hace falta un comando puntual (por ejemplo, `php artisan route:list`), se agrega un cron temporal que escribe su salida en un archivo fuera de `public_html`, se lee con el Administrador de archivos y se elimina el cron.
 

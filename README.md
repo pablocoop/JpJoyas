@@ -182,7 +182,7 @@ Cuerpo opcional: qué cambia y por qué. Si son varios puntos, en viñetas.
 - Cada commit agrupa un cambio coherente; si cuesta resumirlo en una línea, conviene dividirlo.
 - Los mensajes no incluyen líneas `Co-Authored-By` de asistentes de IA.
 
-Los commits automáticos de la rama `deploy-produccion` usan el mismo formato: `build(deploy): Genera el paquete produccion desde <commit>.`
+Los commits automáticos de las ramas de paquetes (`deploy-react`, `deploy-produccion`) usan el mismo formato: `build(deploy): Genera el paquete <entorno> desde <commit>.`
 
 ## Despliegue
 
@@ -191,29 +191,47 @@ El hosting es un cPanel compartido sin terminal ni Node.js. El código se compil
 | Rama | Contenido |
 |---|---|
 | `jpjoyas-react-remake` | Rama de desarrollo. Los cambios se hacen aquí y llegan a producción por pull request |
-| `produccion` | Código fuente de lo que está en jpjoyas.cl. Solo recibe merges de pull requests desde `jpjoyas-react-remake`; no se hacen commits directos |
-| `deploy-produccion` | Paquete compilado (código + `vendor/` + `public/build` + `_deploy/` + `.cpanel.yml`). La genera el script; no se edita a mano |
+| `produccion` | Código fuente de lo que se publica. Solo recibe merges de pull requests desde `jpjoyas-react-remake`; no se hacen commits directos |
+| `deploy-react` | Paquete compilado para `react.jpjoyas.cl` (entorno `react`): código + `vendor/` + `public/build` + `_deploy/` + `.cpanel.yml`. Lo genera el script; no se edita a mano |
+| `deploy-produccion` | Paquete compilado para `jpjoyas.cl` (entorno `produccion`). Se usará al reemplazar el sitio actual |
 
-Para publicar: abrir en GitHub un pull request de `jpjoyas-react-remake` hacia `produccion` y hacer el merge con *Create a merge commit* (con *Squash* o *Rebase*, las dos ramas quedan con commits distintos para los mismos cambios y los siguientes pull requests generan conflictos).
+### Entornos
 
-1. El merge de un pull request en `produccion` (o cualquier push a esa rama) ejecuta el workflow **Produccion** de GitHub Actions, que corre `jpjoyas/deploy/build.sh produccion --push`: tests, compilación de la SPA, dependencias de producción y publicación en `deploy-produccion`. También se puede ejecutar el script en local (requiere PHP 8.3+, Composer y Node 22).
-2. En el servidor, un cron de cPanel ejecuta cada 5 minutos `_deploy/actualizar.sh` desde el clon de `deploy-produccion` (`~/repositories/JpJoyas`). Si hay un paquete nuevo, lo descarga y ejecuta `_deploy/desplegar.sh`. El botón *Deploy HEAD Commit* de cPanel (Git Version Control) ejecuta el mismo script, por ejemplo para reintentar un despliegue.
-3. `desplegar.sh` pone el sitio en mantenimiento, borra la aplicación anterior en `~/laravel` (salvo `.env` y `storage/`), copia la nueva y deja en `~/public_html` solo los archivos públicos del paquete (conserva `.htaccess`, `.well-known`, `cgi-bin` y el enlace `storage`). Luego agrega a `.htaccess` la redirección a `https://jpjoyas.cl`, ejecuta las migraciones, regenera las cachés y vuelve a abrir el sitio.
+Mientras el sitio nuevo se prueba en el subdominio (decisión S1-D19), cada merge en `produccion` publica el entorno `react`. El sitio actual de `jpjoyas.cl` sigue en `~/laravel` y `~/public_html`, y el despliegue de `react` se niega a escribir en esas carpetas.
+
+| | `react` (vigente) | `produccion` |
+|---|---|---|
+| Sitio | `https://react.jpjoyas.cl`, fuera de los buscadores (`X-Robots-Tag: noindex`) | `https://jpjoyas.cl` |
+| Rama del paquete | `deploy-react` | `deploy-produccion` |
+| Aplicación (`.env`, `storage/`) | `~/laravel-react` | `~/laravel` |
+| Raíz web | `~/react.jpjoyas.cl` | `~/public_html` |
+| Base de datos | `jpjoyas_react` (copia de `jpjoyas_db`) | `jpjoyas_db` |
+| Registro del despliegue | `~/despliegue-react` | `~/despliegue-jpjoyas` |
+| Variables del `.env` | `jpjoyas/deploy/env.react.example` | `jpjoyas/deploy/env.produccion.example` |
+
+Para reemplazar `jpjoyas.cl` más adelante: cambiar a `produccion` el valor por defecto de `ENTORNO` en `.github/workflows/produccion.yml` y cambiar el clon de cPanel a la rama `deploy-produccion`. El workflow también se puede ejecutar a mano desde *Actions*, eligiendo el entorno.
+
+### Cómo se publica
+
+Abrir en GitHub un pull request de `jpjoyas-react-remake` hacia `produccion` y hacer el merge con *Create a merge commit* (con *Squash* o *Rebase*, las dos ramas quedan con commits distintos para los mismos cambios y los siguientes pull requests generan conflictos).
+
+1. El merge (o cualquier push a `produccion`) ejecuta el workflow **Produccion** de GitHub Actions, que corre `jpjoyas/deploy/build.sh <entorno> --push`: tests, compilación de la SPA, dependencias de producción y publicación en la rama del paquete. También se puede ejecutar el script en local (requiere PHP 8.3+, Composer y Node 22).
+2. En el servidor, un cron de cPanel ejecuta cada 5 minutos `_deploy/actualizar.sh` desde el clon (`~/repositories/JpJoyas`, con la rama del paquete). Si hay un paquete nuevo, lo descarga y ejecuta `_deploy/desplegar.sh`. El botón *Deploy HEAD Commit* de cPanel (Git Version Control) ejecuta el mismo script, por ejemplo para el primer despliegue o para reintentar uno.
+3. `desplegar.sh` pone el sitio en mantenimiento, borra la aplicación anterior (salvo `.env` y `storage/`), copia la nueva y deja en la raíz web solo los archivos públicos del paquete (conserva `.htaccess`, `.well-known`, `cgi-bin` y el enlace `storage`). Escribe en `index.php` la ruta de la aplicación, mantiene en `.htaccess` la redirección a `https://` sin `www` (y en `react`, la cabecera `noindex`), ejecuta las migraciones, regenera las cachés y vuelve a abrir el sitio.
 
 | Ruta en el servidor | Contenido |
 |---|---|
-| `~/repositories/JpJoyas` | Clon de `deploy-produccion` (Git Version Control). Los scripts no dependen de esta ruta: calculan la suya |
-| `~/laravel` | Aplicación. `.env` y `storage/` viven solo aquí y el despliegue no los toca |
-| `~/public_html` | Raíz web. Lo administra el despliegue: un archivo que deba publicarse va en `jpjoyas/public/` del repositorio |
-| `~/despliegue-jpjoyas` | `registro.log` de cada despliegue y el último paquete instalado (`desplegado`) o fallido (`fallido`) |
+| `~/repositories/JpJoyas` | Clon de la rama del paquete (Git Version Control). Los scripts no dependen de esta ruta: calculan la suya |
+| Aplicación | `.env` y `storage/` viven solo aquí y el despliegue no los toca |
+| Raíz web | La administra el despliegue: un archivo que deba publicarse va en `jpjoyas/public/` del repositorio |
+| Registro | `registro.log` de cada despliegue y el último paquete instalado (`desplegado`) o fallido (`fallido`) |
 
-Si un despliegue falla, el sitio queda en mantenimiento (página 503) y el error queda en `~/despliegue-jpjoyas/registro.log`. El cron no reintenta el mismo paquete: espera uno nuevo, o se reintenta con *Deploy HEAD Commit*. Si el despliegue no encuentra `.env` (o su `APP_KEY`), se detiene sin tocar nada.
+Si un despliegue falla, el sitio queda en mantenimiento (página 503) y el error queda en `registro.log`. El cron no reintenta el mismo paquete: espera uno nuevo, o se reintenta con *Deploy HEAD Commit*. Si el despliegue no encuentra `.env` (o su `APP_KEY`), se detiene sin tocar nada. Detalle en [DESARROLLO.md](DESARROLLO.md#despliegue).
 
-Las variables que necesita el `.env` de producción están en `jpjoyas/deploy/env.produccion.example`. Detalle en [DESARROLLO.md](DESARROLLO.md#despliegue).
-
-Pruebas de humo contra producción (solo lectura):
+Pruebas de humo contra un sitio publicado (solo lectura):
 
 ```bash
+E2E_BASE_URL=https://react.jpjoyas.cl npx playwright test --grep @smoke --project=desktop-chromium --project=mobile-chrome
 E2E_BASE_URL=https://jpjoyas.cl npx playwright test --grep @smoke --project=desktop-chromium --project=mobile-chrome
 ```
 
