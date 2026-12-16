@@ -101,6 +101,9 @@ find "$WORK_DIR/branch" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a "$PKG/." "$WORK_DIR/branch/"
 # Los archivos se guardan tal cual (sin normalizar finales de línea).
 printf '* -text\n' > "$WORK_DIR/branch/.gitattributes"
+# El índice se arma desde cero: con la copia anterior, git podía dar por igual
+# un archivo del mismo tamaño escrito en el mismo segundo (por ejemplo REVISION).
+git -C "$WORK_DIR/branch" rm -r -q --cached --ignore-unmatch .
 git -C "$WORK_DIR/branch" add -A -f
 if git -C "$WORK_DIR/branch" diff --cached --quiet; then
   echo "Sin cambios respecto del último paquete."
