@@ -1,0 +1,34 @@
+---
+# Tareas que cPanel ejecuta al desplegar jpjoyas.cl
+# (Git Version Control → Deploy HEAD Commit). Lo genera deploy/build.sh.
+#
+# Estructura del servidor:
+#   __APP_PATH__   aplicación Laravel (fuera de la web)
+#   __WEB_PATH__   raíz web del dominio
+#
+# Nunca se tocan: __APP_PATH__/.env, __APP_PATH__/storage,
+# __WEB_PATH__/.htaccess (incluye el manejador de PHP de cPanel) ni el enlace
+# __WEB_PATH__/storage salvo para recrearlo.
+deployment:
+  tasks:
+    - export APP=__APP_PATH__
+    - export WEB=__WEB_PATH__
+    - export PHP=__PHP_BIN__
+    # 1. Modo mantenimiento (si falla, por ejemplo en la primera instalación, se continúa).
+    - $PHP $APP/artisan down --retry=30 || true
+    # 2. Código de la aplicación: se borra y se copia para no dejar archivos obsoletos.
+    - /bin/rm -rf $APP/app $APP/bootstrap/app.php $APP/bootstrap/providers.php $APP/bootstrap/cache/*.php $APP/config $APP/database $APP/lang $APP/resources $APP/routes $APP/vendor $APP/public
+    - /bin/mkdir -p $APP/bootstrap/cache
+    - /bin/cp -R app bootstrap config database lang resources routes vendor public artisan composer.json composer.lock REVISION $APP/
+    - /bin/mkdir -p $APP/storage/app/public $APP/storage/framework/cache/data $APP/storage/framework/sessions $APP/storage/framework/views $APP/storage/logs
+    # 3. Archivos públicos: build/ se reemplaza completo; el resto se sobrescribe.
+    - /bin/rm -rf $WEB/build
+    - /bin/cp -R public/build public/images public/favicon.ico public/favicon.svg public/robots.txt $WEB/
+    - /bin/cp _web/index.php $WEB/index.php
+    - /bin/ln -sfn $APP/storage/app/public $WEB/storage
+    # 4. Base de datos y cachés.
+    - $PHP $APP/artisan migrate --force
+    - $PHP $APP/artisan optimize:clear
+    - $PHP $APP/artisan optimize
+    # 5. Fin del mantenimiento.
+    - $PHP $APP/artisan up

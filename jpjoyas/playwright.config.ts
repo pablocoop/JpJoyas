@@ -30,12 +30,13 @@ export default defineConfig({
         locale: 'es-CL',
         timezoneId: 'America/Santiago',
     },
+    // Contra un entorno desplegado (E2E_BASE_URL) no hay cuentas de ejemplo:
+    // se omite el inicio de sesión previo y solo corren pruebas de lectura (@smoke).
     projects: [
-        // Inicia sesión una vez como admin y como cliente y guarda las sesiones (e2e/.auth).
-        { name: 'setup', testMatch: /auth\.setup\.ts/, use: { ...devices['Desktop Chrome'], ...chromiumLaunch } },
-        { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], ...chromiumLaunch }, dependencies: ['setup'] },
-        { name: 'mobile-chrome', use: { ...devices['Pixel 7'], ...chromiumLaunch }, dependencies: ['setup'] },
-        { name: 'mobile-webkit', use: { ...devices['iPhone 14'] }, dependencies: ['setup'] },
+        ...(remote ? [] : [{ name: 'setup', testMatch: /auth\.setup\.ts/, use: { ...devices['Desktop Chrome'], ...chromiumLaunch } }]),
+        { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], ...chromiumLaunch }, dependencies: remote ? [] : ['setup'] },
+        { name: 'mobile-chrome', use: { ...devices['Pixel 7'], ...chromiumLaunch }, dependencies: remote ? [] : ['setup'] },
+        { name: 'mobile-webkit', use: { ...devices['iPhone 14'] }, dependencies: remote ? [] : ['setup'] },
     ],
     webServer: remote
         ? undefined

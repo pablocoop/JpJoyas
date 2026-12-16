@@ -32,6 +32,7 @@ El sitio corre en un **cPanel compartido** (cuenta `jpjoyas`, revendedor razamix
 | MySQL 5.7 | Migraciones y consultas sin funciones exclusivas de MySQL 8 (CTE, funciones de ventana, índices funcionales) |
 | Procesos de cron limitados a 120 s de CPU | Colas con `--stop-when-empty --max-time=50`; tareas largas en lotes |
 | Cuota de 1 GB | Sin copias redundantes de archivos; imágenes subidas con límite de tamaño |
+| La raíz web del dominio es fija (`public_html`) | La aplicación vive en `laravel/` y `public_html` solo tiene los archivos públicos (DD-37) |
 | Un único administrador | Autorización por un flag `is_admin`, sin sistema de roles |
 
 ---
@@ -133,7 +134,7 @@ flowchart LR
 | Límites de la API: 120/min general y del dashboard, 30/min de subidas | `AppServiceProvider` |
 | Validación de tipo real (MIME) y tamaño de imágenes | `ImageUploadController` |
 | Saneamiento de HTML | `HtmlSanitizer` (DD-11) |
-| Cookies de sesión solo por HTTPS en beta y producción | `SESSION_SECURE_COOKIE=true` |
+| Cookies de sesión solo por HTTPS en producción | `SESSION_SECURE_COOKIE=true` |
 | Datos de ejemplo imposibles en producción | `DemoSeeder` falla fuera de `local`, `testing` y `e2e` |
 
 **DD-17 · `style-src` permite `'unsafe-inline'`.** El editor y algunos componentes aplican estilos en línea. Permitir estilos en línea tiene un riesgo bajo comparado con scripts, que sí exigen *nonce*.
@@ -199,7 +200,7 @@ flowchart LR
 - Fortify rechaza reutilizar un código. Por eso `freshAdminCode()` anota la última ventana de 30 s usada y, si hace falta, espera la siguiente.
 - El proyecto `setup` (`e2e/auth.setup.ts`) inicia sesión una vez como admin y como cliente y guarda las sesiones en `e2e/.auth/`. El resto de las pruebas las reutiliza con `storageState`. Solo E2E-03 y E2E-04 recorren el login completo.
 
-**DD-32 · `@smoke` es de solo lectura.** Las pruebas marcadas `@smoke` pueden ejecutarse contra beta o producción (`E2E_BASE_URL`) porque no crean ni modifican datos. La prueba de rutas eliminadas se salta cuando el destino es producción.
+**DD-32 · `@smoke` es de solo lectura.** Las pruebas marcadas `@smoke` pueden ejecutarse contra producción (`E2E_BASE_URL`) porque no crean ni modifican datos. Con `E2E_BASE_URL` no se ejecuta el inicio de sesión previo (`setup`), porque el servidor no tiene las cuentas de ejemplo. La prueba de rutas eliminadas se salta cuando el destino es producción.
 
 ---
 
@@ -209,16 +210,37 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  P["push a jpjoyas-react-remake"] --> CI["GitHub Actions<br/>deploy/build.sh beta --push"]
-  CI -->|"tests, npm run build,<br/>composer install --no-dev"| R["rama deploy-beta<br/>(código + vendor + public/build + .cpanel.yml)"]
+  P["push a produccion"] --> CI["GitHub Actions<br/>deploy/build.sh produccion --push"]
+  CI -->|"tests, npm run build,<br/>composer install --no-dev"| R["rama deploy-produccion<br/>(código + vendor + public/build + .cpanel.yml)"]
   R -->|"cPanel: Update from Remote<br/>+ Deploy HEAD Commit"| Y[".cpanel.yml"]
-  Y --> D["/home1/jpjoyas/beta-app<br/>migrate --force · storage:link · optimize"]
+  Y --> A["/home1/jpjoyas/laravel<br/>código, migrate, optimize"]
+  Y --> W["/home1/jpjoyas/public_html<br/>build/, images/, index.php, enlace storage"]
 ```
 
-- `deploy/build.sh` arma el paquete a partir de `git archive` (solo archivos versionados), sin tests, `e2e/`, `deploy/` ni archivos `.zip`, y genera `.cpanel.yml` desde `deploy/cpanel.yml.template`.
-- `.cpanel.yml` borra y vuelve a copiar el código (para no dejar archivos obsoletos), pero **nunca** toca `.env` ni `storage/`.
-- La ruta del PHP de línea de comandos del servidor se pasa en `PHP_BIN` (por defecto `/usr/local/bin/php`).
-- El archivo `REVISION` del paquete indica qué commit está desplegado.
+- `deploy/build.sh` arma el paquete con `git archive` (solo archivos versionados). Excluye tests, `e2e/`, `deploy/`, archivos `.zip` y la configuración de herramientas de desarrollo.
+- El script instala `vendor/` con `--prefer-dist` y borra cualquier `.git` dentro: un paquete instalado desde git quedaría como submódulo vacío en la rama de artefactos.
+- La rama de artefactos lleva `.gitattributes` con `* -text`, para guardar los archivos sin normalizar los finales de línea.
+- `.cpanel.yml` se genera desde `deploy/cpanel.produccion.yml.template` (o `deploy/cpanel.yml.template` para un entorno de una sola carpeta, como `beta`). La ruta del PHP de línea de comandos va en `PHP_BIN` (por defecto `/usr/local/bin/php`, PHP 8.3 en el servidor).
+- El archivo `REVISION` indica qué commit está desplegado.
+- El workflow se ejecuta en cada push a `produccion`, pero **no instala nada en el servidor**: el paso final en cPanel es manual y sirve de control.
+
+**DD-37 · Aplicación fuera de la raíz web y `public_html` aparte.** La raíz web del dominio principal (`public_html`) no se puede cambiar en un cPanel compartido. Por eso:
+
+- la aplicación vive en `/home1/jpjoyas/laravel`, fuera de la web;
+- `public_html/index.php` es `deploy/public_html/index.php`: carga la aplicación desde `../laravel` y llama a `usePublicPath(__DIR__)`, para que `public_path()` (manifiesto de Vite y enlace `storage`) apunte a `public_html`;
+- `public_html/storage` es un enlace a `laravel/storage/app/public`, recreado en cada despliegue con `ln -sfn`.
+
+**DD-38 · Qué hace y qué no toca el despliegue.**
+
+| Paso | Detalle |
+|---|---|
+| Mantenimiento | `artisan down` al inicio y `artisan up` al final. Si falla `down` (primera instalación), continúa |
+| Código | Borra y copia `app`, `bootstrap`, `config`, `database`, `lang`, `resources`, `routes`, `vendor` y `public`, y limpia `bootstrap/cache/*.php` (una caché de paquetes antigua rompe el arranque) |
+| Web | Reemplaza `public_html/build` y sobrescribe `images/`, `favicon.*`, `robots.txt` e `index.php` |
+| Datos | `migrate --force` (sin seeders), `optimize:clear` y `optimize` |
+| No toca | `laravel/.env`, `laravel/storage/`, `public_html/.htaccess` (lleva el bloque de PHP que genera cPanel) ni otros archivos de `public_html` |
+
+El procedimiento se probó en un entorno simulado con la estructura del servidor, en una primera instalación sobre el sitio anterior y en un segundo despliegue.
 
 **DD-34 · Ejecutar comandos en el servidor sin terminal.** Cuando hace falta un comando puntual (por ejemplo, `php artisan route:list`), se agrega un cron temporal que escribe su salida en un archivo fuera de `public_html`, se lee con el Administrador de archivos y se elimina el cron.
 
@@ -252,5 +274,7 @@ flowchart LR
 | Contenido de Trix | Las publicaciones antiguas siguen en `rich_texts`. Al migrarlas a `content_html` se podrá retirar `tonysm/rich-text-laravel` |
 | Google Analytics sin consentimiento | La etiqueta se carga como en el sitio anterior. Falta el banner de consentimiento |
 | `SpaController::ROUTES` | Hay que mantenerlo sincronizado con `app/router.tsx` (DD-03) |
+| Entorno `beta` | El script y `deploy/cpanel.yml.template` lo admiten, pero no está configurado en cPanel: los cambios se prueban en local antes de publicar |
+| Cola y tareas programadas | `QUEUE_CONNECTION=sync` y sin tareas en `routes/console.php`: aún no se necesita el cron `schedule:run` |
 | WebKit en CI | Los perfiles `mobile-webkit` necesitan `npx playwright install webkit` en la máquina que ejecuta las pruebas |
 | Código heredado sin formatear | Dos migraciones antiguas y `config/auth.php` no cumplen el estilo de Pint. Se dejaron sin tocar para no mezclar cambios de formato con cambios de comportamiento |

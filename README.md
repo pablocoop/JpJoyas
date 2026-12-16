@@ -47,13 +47,14 @@ Es una aplicación web reactiva: una SPA en **React** servida por **Laravel**, q
 | Auditoría | spatie/laravel-activitylog |
 | Documentación de la API | Scramble (OpenAPI) |
 | Pruebas | PHPUnit, Vitest + Testing Library, Playwright + axe |
+| Despliegue | GitHub Actions + rama de artefactos + Git Version Control de cPanel |
 
 ## Estructura del repositorio
 
 ```text
 .
 ├─ README.md · DESARROLLO.md
-├─ .github/workflows/        CI: tests y paquete de despliegue
+├─ .github/workflows/        CI: tests y paquete de despliegue (produccion.yml)
 └─ jpjoyas/                  Aplicación Laravel
    ├─ app/
    │  ├─ Enums/              Valores cerrados del dominio (secciones de contenido)
@@ -78,7 +79,7 @@ Es una aplicación web reactiva: una SPA en **React** servida por **Laravel**, q
    ├─ routes/                web.php (SPA) y api.php
    ├─ tests/                 PHPUnit
    ├─ e2e/                   Playwright
-   ├─ deploy/                Script de empaquetado y tareas de cPanel
+   ├─ deploy/                Script de empaquetado, tareas de cPanel, index.php de public_html y variables de producción
    └─ docker-compose.yml     MySQL 5.7 local
 ```
 
@@ -145,26 +146,33 @@ npx playwright install chromium webkit   # solo la primera vez
 npm run e2e
 ```
 
-Para correr el subconjunto `@smoke` contra un entorno desplegado (solo lectura):
-
-```bash
-E2E_BASE_URL=https://beta.jpjoyas.cl npm run e2e:smoke
-```
+Para correr el subconjunto `@smoke` contra un entorno desplegado (solo lectura; no necesita cuentas de ejemplo), ver [Despliegue](#despliegue).
 
 ## Despliegue
 
-El hosting es un cPanel compartido sin terminal ni Node.js. Por eso el código se compila fuera del servidor y llega listo a una **rama de artefactos**:
+El hosting es un cPanel compartido sin terminal ni Node.js. El código se compila fuera del servidor y llega listo en una **rama de artefactos**:
 
-1. Con cada push a `jpjoyas-react-remake`, GitHub Actions ejecuta `jpjoyas/deploy/build.sh beta --push`. El script corre los tests, compila la SPA, instala las dependencias de producción y publica el resultado en la rama `deploy-beta`.
-2. En cPanel → **Git Version Control**, presiona *Update from Remote* y luego *Deploy HEAD Commit*.
-3. `.cpanel.yml` copia los archivos a `/home1/jpjoyas/beta-app`, ejecuta las migraciones y regenera las cachés. El `.env` y la carpeta `storage/` del servidor no se tocan.
+| Rama | Contenido |
+|---|---|
+| `produccion` | Código fuente de lo que está (o estará) en jpjoyas.cl |
+| `deploy-produccion` | Paquete compilado (código + `vendor/` + `public/build` + `.cpanel.yml`). La genera el script; no se edita a mano |
 
-El detalle está en [DESARROLLO.md](DESARROLLO.md#despliegue). El despliegue a producción aún no está configurado.
+1. Un push a `produccion` ejecuta el workflow **Produccion** de GitHub Actions, que corre `jpjoyas/deploy/build.sh produccion --push`: tests, compilación de la SPA, dependencias de producción y publicación en `deploy-produccion`. También se puede ejecutar el script en local (requiere PHP 8.3+, Composer y Node 22).
+2. En cPanel → **Git Version Control**, en el repositorio clonado desde `deploy-produccion`, presiona *Update from Remote* y luego *Deploy HEAD Commit*.
+3. `.cpanel.yml` pone el sitio en mantenimiento, reemplaza el código en `/home1/jpjoyas/laravel`, copia los archivos públicos a `/home1/jpjoyas/public_html`, rehace el enlace `storage`, ejecuta las migraciones, regenera las cachés y vuelve a abrir el sitio.
 
-| Entorno | URL | Rama |
+Nunca se tocan el `.env` ni `storage/` de la aplicación, ni el `.htaccess` de `public_html`. Las variables que necesita el `.env` de producción están en `jpjoyas/deploy/env.produccion.example`. Detalle en [DESARROLLO.md](DESARROLLO.md#despliegue).
+
+| Entorno | URL | Rama de artefactos |
 |---|---|---|
-| Beta | <https://beta.jpjoyas.cl> | `deploy-beta` |
-| Producción | <https://jpjoyas.cl> | Pendiente |
+| Producción | <https://jpjoyas.cl> | `deploy-produccion` |
+| Beta | <https://beta.jpjoyas.cl> | `deploy-beta` (pospuesto; el script lo admite, pero no está configurado en cPanel) |
+
+Pruebas de humo contra producción (solo lectura):
+
+```bash
+E2E_BASE_URL=https://jpjoyas.cl npx playwright test --grep @smoke --project=desktop-chromium --project=mobile-chrome
+```
 
 ## Variables de entorno
 
@@ -172,8 +180,8 @@ Además de las estándar de Laravel:
 
 | Variable | Descripción |
 |---|---|
-| `SANCTUM_STATEFUL_DOMAINS` | Dominios desde los que la SPA usa la sesión (p. ej., `beta.jpjoyas.cl`) |
-| `SESSION_SECURE_COOKIE` | `true` en beta y producción |
+| `SANCTUM_STATEFUL_DOMAINS` | Dominios desde los que la SPA usa la sesión (`jpjoyas.cl,www.jpjoyas.cl`) |
+| `SESSION_SECURE_COOKIE` | `true` en producción |
 | `GOOGLE_ANALYTICS_ID` | ID de GA4 (vacío desactiva Analytics) |
 | `MAIL_*` | Correo saliente (SMTP del cPanel) para verificación y recuperación de contraseña |
 

@@ -9,7 +9,8 @@
 # Uso:
 #   deploy/build.sh <entorno> [--push] [--skip-tests]
 #
-#   entorno       beta
+#   entorno       produccion  jpjoyas.cl (rama de artefactos deploy-produccion)
+#                 beta        beta.jpjoyas.cl (rama deploy-beta; aún sin configurar en cPanel)
 #   --push        publica la rama de artefactos en origin
 #   --skip-tests  omite la ejecución de tests (solo para pruebas del script)
 #
@@ -32,13 +33,20 @@ for arg in "$@"; do
 done
 
 case "$ENVIRONMENT" in
+  produccion)
+    BRANCH="deploy-produccion"
+    TEMPLATE="cpanel.produccion.yml.template"
+    APP_PATH="/home1/jpjoyas/laravel"
+    WEB_PATH="/home1/jpjoyas/public_html"
+    ;;
   beta)
-    DEPLOY_PATH="/home1/jpjoyas/beta-app"
     BRANCH="deploy-beta"
+    TEMPLATE="cpanel.yml.template"
+    APP_PATH="/home1/jpjoyas/beta-app"
+    WEB_PATH=""
     ;;
   *)
-    echo "Uso: deploy/build.sh beta [--push] [--skip-tests]" >&2
-    echo "El despliegue a producción aún no está configurado." >&2
+    echo "Uso: deploy/build.sh produccion|beta [--push] [--skip-tests]" >&2
     exit 2
     ;;
 esac
@@ -64,17 +72,26 @@ git -C "$REPO_ROOT" archive HEAD "$APP_SUBDIR" | tar -x -C "$WORK_DIR"
 PKG="$WORK_DIR/$APP_SUBDIR"
 
 echo "==> Dependencias de producción"
-(cd "$PKG" && composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts)
+(cd "$PKG" && composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress --no-scripts)
+# Si algún paquete se instaló desde git, su carpeta .git lo convertiría en un
+# submódulo vacío dentro de la rama de artefactos.
+find "$PKG/vendor" -name .git -prune -exec rm -rf {} +
 
 echo "==> Compilando la SPA"
 (cd "$PKG" && npm ci --no-audit --no-fund && npm run build && rm -rf node_modules)
 
+# Front controller de producción (public_html/index.php apunta a ../laravel).
+mkdir -p "$PKG/_web"
+cp "$APP_DIR/deploy/public_html/index.php" "$PKG/_web/index.php"
+
 # Archivos que no deben llegar al servidor.
-rm -rf "$PKG/tests" "$PKG/e2e" "$PKG/deploy" "$PKG/.env" "$PKG"/*.zip "$PKG/public"/*.zip
+rm -rf "$PKG/tests" "$PKG/e2e" "$PKG/deploy" "$PKG/.env" "$PKG"/*.zip "$PKG/public"/*.zip "$PKG/public/public" \
+  "$PKG/public/images/contra.txt" "$PKG/storage" "$PKG/node_modules" \
+  "$PKG"/{playwright.config.ts,vite.config.ts,vitest.config.ts,tsconfig.json,docker-compose.yml,phpunit.xml,package.json,package-lock.json}
 
 echo "==> Generando .cpanel.yml"
-sed -e "s#__DEPLOY_PATH__#$DEPLOY_PATH#g" -e "s#__PHP_BIN__#$PHP_BIN#g" \
-  "$APP_DIR/deploy/cpanel.yml.template" > "$PKG/.cpanel.yml"
+sed -e "s#__DEPLOY_PATH__#$APP_PATH#g" -e "s#__APP_PATH__#$APP_PATH#g" -e "s#__WEB_PATH__#$WEB_PATH#g" -e "s#__PHP_BIN__#$PHP_BIN#g" \
+  "$APP_DIR/deploy/$TEMPLATE" > "$PKG/.cpanel.yml"
 echo "$SOURCE_SHA" > "$PKG/REVISION"
 
 echo "==> Actualizando la rama $BRANCH"
@@ -90,6 +107,8 @@ fi
 
 find "$WORK_DIR/branch" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 cp -a "$PKG/." "$WORK_DIR/branch/"
+# Los archivos se guardan tal cual (sin normalizar finales de línea).
+printf '* -text\n' > "$WORK_DIR/branch/.gitattributes"
 git -C "$WORK_DIR/branch" add -A -f
 if git -C "$WORK_DIR/branch" diff --cached --quiet; then
   echo "Sin cambios respecto del último paquete."
