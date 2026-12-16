@@ -206,41 +206,47 @@ flowchart LR
 
 ## Despliegue
 
-**DD-33 · Rama de artefactos + Git Version Control de cPanel.**
+**DD-33 · Rama de artefactos, clon en cPanel y despliegue automático por cron.**
 
 ```mermaid
 flowchart LR
   P["push a produccion"] --> CI["GitHub Actions<br/>deploy/build.sh produccion --push"]
-  CI -->|"tests, npm run build,<br/>composer install --no-dev"| R["rama deploy-produccion<br/>(código + vendor + public/build + .cpanel.yml)"]
-  R -->|"cPanel: Update from Remote<br/>+ Deploy HEAD Commit"| Y[".cpanel.yml"]
-  Y --> A["/home1/jpjoyas/laravel<br/>código, migrate, optimize"]
-  Y --> W["/home1/jpjoyas/public_html<br/>build/, images/, index.php, enlace storage"]
+  CI -->|"tests, npm run build,<br/>composer install --no-dev"| R["rama deploy-produccion<br/>(código + vendor + public/build + _deploy/)"]
+  R -->|"cron cada 5 min:<br/>_deploy/actualizar.sh"| D["_deploy/desplegar.sh"]
+  B["cPanel: Deploy HEAD Commit<br/>(.cpanel.yml)"] --> D
+  D --> A["~/laravel<br/>código, migrate, optimize"]
+  D --> W["~/public_html<br/>build/, images/, index.php, .htaccess, enlace storage"]
 ```
 
 - `deploy/build.sh` arma el paquete con `git archive` (solo archivos versionados). Excluye tests, `e2e/`, `deploy/`, archivos `.zip` y la configuración de herramientas de desarrollo.
 - El script instala `vendor/` con `--prefer-dist` y borra cualquier `.git` dentro: un paquete instalado desde git quedaría como submódulo vacío en la rama de artefactos.
 - La rama de artefactos lleva `.gitattributes` con `* -text`, para guardar los archivos sin normalizar los finales de línea.
-- `.cpanel.yml` se genera desde `deploy/cpanel.produccion.yml.template` (o `deploy/cpanel.yml.template` para un entorno de una sola carpeta, como `beta`). La ruta del PHP de línea de comandos va en `PHP_BIN` (por defecto `/usr/local/bin/php`, PHP 8.3 en el servidor).
-- El archivo `REVISION` indica qué commit está desplegado.
-- El workflow se ejecuta en cada push a `produccion`, pero **no instala nada en el servidor**: el paso final en cPanel es manual y sirve de control.
+- El paquete trae `_deploy/` con los scripts del servidor (`deploy/servidor/`) y `entorno.sh`, que fija las rutas: `~/laravel`, `~/public_html`, el PHP de línea de comandos (`PHP_BIN`, por defecto `/usr/local/bin/php`, PHP 8.3) y `~/despliegue-jpjoyas` para el registro. Las rutas son relativas a `$HOME`, así que no dependen de en qué disco (`/home1`, `/home3`) esté la cuenta.
+- `.cpanel.yml` (copia de `deploy/cpanel.yml`) tiene una sola tarea: ejecutar `_deploy/desplegar.sh`. El botón de cPanel y el cron usan el mismo script.
+- El cron (`_deploy/actualizar.sh`) consulta GitHub con `git fetch`. Si el último paquete no es el instalado (`~/despliegue-jpjoyas/desplegado`), actualiza el clon con `git checkout -B` + `reset --hard` y despliega. Solo escribe en la salida estándar, que cPanel envía por correo, cuando instala un paquete o cuando algo falla. Un paquete fallido queda en `~/despliegue-jpjoyas/fallido` y no se reintenta hasta que llega otro, para no reinstalar cada 5 minutos un paquete roto.
+- Se eligió un cron que consulta GitHub en lugar de que GitHub Actions llame a la API de cPanel: así no hay que guardar un token de cPanel (que da acceso completo a la cuenta) en los secretos del repositorio. El costo es una demora de hasta 5 minutos.
+- El archivo `REVISION` indica qué commit de `produccion` está desplegado.
 
 **DD-37 · Aplicación fuera de la raíz web y `public_html` aparte.** La raíz web del dominio principal (`public_html`) no se puede cambiar en un cPanel compartido. Por eso:
 
-- la aplicación vive en `/home1/jpjoyas/laravel`, fuera de la web;
-- `public_html/index.php` es `deploy/public_html/index.php`: carga la aplicación desde `../laravel` y llama a `usePublicPath(__DIR__)`, para que `public_path()` (manifiesto de Vite y enlace `storage`) apunte a `public_html`;
+- la aplicación vive en `~/laravel`, fuera de la web;
+- `public_html/index.php` es `deploy/servidor/index.php`: carga la aplicación desde `../laravel` y llama a `usePublicPath(__DIR__)`, para que `public_path()` (manifiesto de Vite y enlace `storage`) apunte a `public_html`;
 - `public_html/storage` es un enlace a `laravel/storage/app/public`, recreado en cada despliegue con `ln -sfn`.
 
 **DD-38 · Qué hace y qué no toca el despliegue.**
 
 | Paso | Detalle |
 |---|---|
-| Mantenimiento | `artisan down` al inicio y `artisan up` al final. Si falla `down` (primera instalación), continúa |
-| Código | Borra y copia `app`, `bootstrap`, `config`, `database`, `lang`, `resources`, `routes`, `vendor` y `public`, y limpia `bootstrap/cache/*.php` (una caché de paquetes antigua rompe el arranque) |
-| Web | Reemplaza `public_html/build` y sobrescribe `images/`, `favicon.*`, `robots.txt` e `index.php` |
-| Datos | `migrate --force` (sin seeders), `optimize:clear` y `optimize` |
-| No toca | `laravel/.env`, `laravel/storage/`, `public_html/.htaccess` (lleva el bloque de PHP que genera cPanel) ni otros archivos de `public_html` |
+| Comprobaciones | Se detiene sin tocar nada si falta `~/laravel/.env` o su `APP_KEY`, si el PHP es anterior a 8.3, si el paquete no trae `vendor/` o si `public_html/storage` es una carpeta en vez de un enlace |
+| Mantenimiento | `artisan down --render=errors::503` con la versión anterior: la página 503 queda prerenderizada en `storage/framework` y se sirve aunque el código se esté reemplazando |
+| Aplicación | Borra todo `~/laravel` salvo `.env` y `storage/` (así no quedan restos como `node_modules` o archivos sueltos de versiones anteriores), vacía las vistas compiladas y copia la aplicación nueva |
+| Web | Borra todo `public_html` salvo `.htaccess`, `.well-known` (renovación del certificado), `cgi-bin`, `storage`, `.user.ini`, `php.ini` y archivos de verificación `google*.html`. Copia `public/` del paquete, `index.php` y el enlace `storage` |
+| `.htaccess` | Si no existe, usa el de Laravel. Mantiene al inicio un bloque entre `# BEGIN JPJoyas` y `# END JPJoyas` que redirige `http://` y `www.` a `https://jpjoyas.cl` (301), salvo `/.well-known/`. El resto del archivo, por ejemplo el manejador de PHP que agrega cPanel, no se modifica. `FORCE_HTTPS=false` en `.env` quita el bloque. Se resolvió aquí porque la cuenta no tiene acceso a *Force HTTPS Redirect* en cPanel, y porque `www.` debe redirigirse al dominio principal para que la sesión de Sanctum funcione en un solo dominio |
+| Datos | `migrate --force` (sin seeders), `optimize:clear`, `optimize` y `artisan up` |
+| Si falla | El sitio queda en mantenimiento y el error queda en `~/despliegue-jpjoyas/registro.log` |
+| No toca | `laravel/.env`, `laravel/storage/` (imágenes subidas, registros) ni las partes de `.htaccess` fuera del bloque |
 
-El procedimiento se probó en un entorno simulado con la estructura del servidor, en una primera instalación sobre el sitio anterior y en un segundo despliegue.
+Se probó en un servidor simulado (Apache con `.htaccess`, PHP 8.3, la estructura de la cuenta y la copia real de `laravel/` y `public_html/` del sitio anterior): primera instalación desde el botón de cPanel, despliegue automático por cron, un segundo despliegue (el bloque de `.htaccess` no se duplica), un paquete con una migración que falla, un `.env` ausente y el mantenimiento con `vendor/` ausente.
 
 **DD-34 · Ejecutar comandos en el servidor sin terminal.** Cuando hace falta un comando puntual (por ejemplo, `php artisan route:list`), se agrega un cron temporal que escribe su salida en un archivo fuera de `public_html`, se lee con el Administrador de archivos y se elimina el cron.
 
@@ -274,7 +280,7 @@ El procedimiento se probó en un entorno simulado con la estructura del servidor
 | Contenido de Trix | Las publicaciones antiguas siguen en `rich_texts`. Al migrarlas a `content_html` se podrá retirar `tonysm/rich-text-laravel` |
 | Google Analytics sin consentimiento | La etiqueta se carga como en el sitio anterior. Falta el banner de consentimiento |
 | `SpaController::ROUTES` | Hay que mantenerlo sincronizado con `app/router.tsx` (DD-03) |
-| Entorno `beta` | El script y `deploy/cpanel.yml.template` lo admiten, pero no está configurado en cPanel: los cambios se prueban en local antes de publicar |
+| Sin entorno de pruebas en el servidor | Los cambios se prueban en local, también con una copia de la base de producción (README) antes de publicar |
 | Cola y tareas programadas | `QUEUE_CONNECTION=sync` y sin tareas en `routes/console.php`: aún no se necesita el cron `schedule:run` |
 | WebKit en CI | Los perfiles `mobile-webkit` necesitan `npx playwright install webkit` en la máquina que ejecuta las pruebas |
 | Código heredado sin formatear | Dos migraciones antiguas y `config/auth.php` no cumplen el estilo de Pint. Se dejaron sin tocar para no mezclar cambios de formato con cambios de comportamiento |

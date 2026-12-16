@@ -7,7 +7,7 @@ import { E2E_ENV, E2E_PORT } from './e2e/env';
  *
  *   npm run build && npm run e2e         suite completa
  *   npm run e2e:smoke                    solo @smoke
- *   E2E_BASE_URL=https://beta.jpjoyas.cl npm run e2e:smoke   contra un entorno desplegado
+ *   E2E_BASE_URL=https://jpjoyas.cl npm run e2e:smoke        contra el sitio publicado (solo lectura)
  *
  * E2E_CHROMIUM_PATH permite usar un Chromium ya instalado.
  */
