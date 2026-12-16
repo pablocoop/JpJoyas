@@ -3,20 +3,23 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class TrixUploadController extends Controller
 {
+    /**
+     * Guarda una imagen insertada desde el editor del blog.
+     * Solo acepta imágenes de hasta 5 MB.
+     */
     public function upload(Request $request)
     {
-        if ($request->hasFile('attachment')) {
-            $path = $request->file('attachment')->store('trix-images', 'public');
+        $request->validate([
+            'attachment' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
+        ]);
 
-            return response()->json([
-                'url' => asset('storage/' . $path),
-            ]);
-        }
+        $path = $request->file('attachment')->store('trix-images', 'public');
 
-        return response()->json(['error' => 'No se encontró imagen'], 422);
+        return response()->json([
+            'url' => asset('storage/'.$path),
+        ]);
     }
 }
