@@ -1,0 +1,15 @@
+---
+# Tareas que cPanel ejecuta al desplegar (Git Version Control → Deploy HEAD Commit).
+# Lo genera deploy/build.sh; no editar en la rama de artefactos.
+# .env y storage/ viven solo en el servidor y no se tocan.
+deployment:
+  tasks:
+    - export DEPLOYPATH=__DEPLOY_PATH__
+    - export PHP=__PHP_BIN__
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/rm -rf $DEPLOYPATH/app $DEPLOYPATH/bootstrap/app.php $DEPLOYPATH/bootstrap/providers.php $DEPLOYPATH/config $DEPLOYPATH/database $DEPLOYPATH/lang $DEPLOYPATH/resources $DEPLOYPATH/routes $DEPLOYPATH/vendor $DEPLOYPATH/public/build
+    - /bin/cp -R app bootstrap config database lang resources routes vendor public artisan composer.json composer.lock REVISION $DEPLOYPATH/
+    - /bin/mkdir -p $DEPLOYPATH/storage/app/public $DEPLOYPATH/storage/framework/cache/data $DEPLOYPATH/storage/framework/sessions $DEPLOYPATH/storage/framework/views $DEPLOYPATH/storage/logs
+    - $PHP $DEPLOYPATH/artisan migrate --force
+    - $PHP $DEPLOYPATH/artisan storage:link --force
+    - $PHP $DEPLOYPATH/artisan optimize

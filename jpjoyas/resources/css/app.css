@@ -1,14 +1,78 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+@source '../views';
+@source '../js';
 
 @font-face {
     font-family: 'Dragonwick';
     src: url('../fonts/Dragonwick.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
+    font-display: swap;
+}
+
+/*
+ * Sistema de diseño: plata y grafito sobre fondo oscuro, con la tipografía
+ * Dragonwick de la marca para títulos.
+ */
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-display: 'Dragonwick', ui-serif, Georgia, serif;
+
+    --color-ink: #1c1c1e;
+    --color-silver-50: #f7f7f8;
+    --color-silver-100: #ececee;
+    --color-silver-200: #d9d9dc;
+    --color-silver-300: #c3c3c7;
+    --color-silver-400: #a3a3a8;
+    --color-silver-500: #85858b;
+    --color-silver-600: #57575c;
+    --color-silver-700: #46464a;
+    --color-silver-800: #3a3a3d;
+    --color-silver-900: #232325;
+    --color-accent: #8a6d3b;
+    --color-danger: #b42318;
+    --color-success: #1f7a4d;
+
+    --radius-card: 0.875rem;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px rgb(0 0 0 / 0.12);
 }
 
 html {
-  scroll-behavior: smooth;
+    scroll-behavior: smooth;
+}
+
+body {
+    @apply bg-black font-sans text-ink antialiased;
+    background-image: url('/images/fondo-jpjoyas.jpg');
+    background-repeat: no-repeat;
+    background-position: top;
+    background-size: contain;
+    background-attachment: fixed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+/* Contenido HTML que viene del servidor (blog y textos institucionales). */
+.rich-content img {
+    @apply mx-auto h-auto max-w-full rounded-md;
+}
+
+.rich-content figure figcaption {
+    @apply hidden;
+}
+
+/* Editor del dashboard */
+.tiptap {
+    @apply min-h-64 outline-none;
+}
+
+.tiptap p.is-editor-empty:first-child::before {
+    @apply pointer-events-none float-left h-0 text-silver-400;
+    content: attr(data-placeholder);
 }

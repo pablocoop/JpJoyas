@@ -1,0 +1,46 @@
+# Ejecuta los tests y publica el paquete de beta.jpjoyas.cl en la rama deploy-beta.
+name: Beta
+
+on:
+  push:
+    branches: [jpjoyas-react-remake]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: beta
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: jpjoyas
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: gd, intl, zip, sodium, pdo_sqlite, pdo_mysql, mbstring
+          tools: composer:v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jpjoyas/package-lock.json
+
+      - name: Preparar entorno de tests
+        run: cp .env.example .env && composer install --no-interaction --no-progress && php artisan key:generate
+
+      - name: Construir y publicar deploy-beta
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          deploy/build.sh beta --push

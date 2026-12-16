@@ -2,31 +2,20 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Contenido base del sitio. Los usuarios y publicaciones de ejemplo solo
+     * se crean en entornos locales y de pruebas.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call(InfoContentSeeder::class);
 
-        User::create([
-            'name' => 'Test User',
-            'username' => 'user', // solo si agregaste ese campo en tu migración
-            'email' => 'test@example.com',
-            'password' => Hash::make('pass'), // encripta bien
-            'is_admin' => false, // si tienes esta columna
-        ]);
-
-        $this->call([
-            AdminUserSeeder::class,
-            InfoContentSeeder::class,
-        ]);
+        if (app()->environment(['local', 'testing', 'e2e'])) {
+            $this->call(DemoSeeder::class);
+        }
     }
 }

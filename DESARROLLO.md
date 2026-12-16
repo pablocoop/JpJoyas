@@ -1,0 +1,256 @@
+# Desarrollo: decisiones de diseño y arquitectura
+
+Este documento registra las decisiones técnicas del código: qué se eligió, por qué y qué se descartó. Sirve para entender el proyecto antes de modificarlo y para revisar decisiones cuando cambien las condiciones.
+
+Cada decisión tiene un identificador (`DD-xx`) para citarla en commits, issues o revisiones.
+
+## Contenido
+
+1. [Contexto y restricciones](#1-contexto-y-restricciones)
+2. [Arquitectura general](#2-arquitectura-general)
+3. [Rutas y entrega de la SPA](#3-rutas-y-entrega-de-la-spa)
+4. [Autenticación y autorización](#4-autenticación-y-autorización)
+5. [Contenido HTML y blog](#5-contenido-html-y-blog)
+6. [Auditoría](#6-auditoría)
+7. [Seguridad](#7-seguridad)
+8. [Frontend](#8-frontend)
+9. [Pruebas](#9-pruebas)
+10. [Despliegue](#despliegue)
+11. [Dependencias y versiones](#11-dependencias-y-versiones)
+12. [Deuda técnica conocida](#12-deuda-técnica-conocida)
+
+---
+
+## 1. Contexto y restricciones
+
+El sitio corre en un **cPanel compartido** (cuenta `jpjoyas`, revendedor razamixta / ProDNS). Estas restricciones condicionan casi todas las decisiones:
+
+| Restricción | Consecuencia en el código |
+|---|---|
+| Sin Node.js ni terminal (SSH) | La SPA y `vendor/` se compilan fuera del servidor. Nada en el código asume que se puede ejecutar `npm` o `composer` en producción |
+| PHP 8.3 por defecto | `composer.json` fija `config.platform.php = 8.3.0`: Composer nunca elige una versión que el servidor no pueda ejecutar |
+| MySQL 5.7 | Migraciones y consultas sin funciones exclusivas de MySQL 8 (CTE, funciones de ventana, índices funcionales) |
+| Procesos de cron limitados a 120 s de CPU | Colas con `--stop-when-empty --max-time=50`; tareas largas en lotes |
+| Cuota de 1 GB | Sin copias redundantes de archivos; imágenes subidas con límite de tamaño |
+| Un único administrador | Autorización por un flag `is_admin`, sin sistema de roles |
+
+---
+
+## 2. Arquitectura general
+
+```mermaid
+flowchart LR
+  B["Navegador<br/>SPA React"] -->|"GET cualquier página"| S["Laravel<br/>SpaController → app.blade.php"]
+  B -->|"fetch JSON + cookie de sesión"| A["Laravel<br/>/api/* (routes/api.php)"]
+  B -->|"login, registro, 2FA"| F["Laravel Fortify<br/>/login, /register, /user/*"]
+  A --> DB[("MySQL")]
+  F --> DB
+  A --> ST["storage/app/public<br/>imágenes"]
+```
+
+**DD-01 · Un solo proyecto Laravel con la SPA dentro.** React vive en `resources/js` y Vite lo compila con `laravel-vite-plugin`. Laravel entrega una única vista (`app.blade.php`) que monta la SPA, y además expone la API.
+
+- *Por qué:* hay un solo artefacto que desplegar en un hosting sin terminal, se mantiene la base de datos y los usuarios actuales, y la SPA y la API comparten dominio (sesión con cookies, sin CORS).
+- *Descartado:* monorepo con `apps/web` y `apps/api` separados (dos despliegues y configuración de CORS sin beneficio real con un único servidor), e Inertia.js (acopla cada página a un controlador y dificulta reutilizar la base de TiendaDCC, que usa React Router).
+
+**DD-02 · La API es JSON clásico, sin GraphQL ni BFF.** Las rutas están en `routes/api.php`. Los controladores públicos viven en `App\Http\Controllers\Api` y los del dashboard en `Api\Admin`. Las respuestas usan *API Resources* (`app/Http/Resources`) para fijar su forma y no exponer columnas internas.
+
+---
+
+## 3. Rutas y entrega de la SPA
+
+**DD-03 · Lista blanca de rutas de la SPA para responder 404 reales.** `SpaController` sirve la SPA en todas las páginas, pero compara la ruta con los patrones que conoce el router de React. Responde **200** si la ruta es conocida y **404** si no, con la misma SPA, que muestra "Página no encontrada".
+
+- *Por qué:* un *catch-all* que siempre responde 200 genera "soft 404" para buscadores y hace imposible detectar rutas eliminadas. Las antiguas rutas de mantenimiento, por ejemplo, deben dar 404.
+- *Costo:* al agregar una página nueva a la SPA hay que agregar su patrón en `SpaController::ROUTES`. El test `SpaRoutingTest` lo cubre.
+
+**DD-04 · Redirección permanente de las URL antiguas del blog.** `/blog/16` responde 301 hacia `/blog/{slug}` (`LegacyBlogRedirectController`), para no romper enlaces compartidos en redes sociales.
+
+**DD-05 · Sin rutas web de mantenimiento.** Migraciones, limpieza de cachés y enlaces simbólicos se ejecutan en las tareas de despliegue (`.cpanel.yml`) o por cron, nunca desde una URL. El sitio anterior tenía `/run-migrations` (que borraba la base de datos), `/artisan-cache-clear`, `/log-test` y `/crear-symlink` sin autenticación.
+
+---
+
+## 4. Autenticación y autorización
+
+**DD-06 · Sanctum en modo SPA (cookies) + Fortify sin vistas.**
+
+- `bootstrap/app.php` llama a `statefulApi()`: las peticiones de la SPA a `/api` usan la sesión de Laravel y la protección CSRF (cookie `XSRF-TOKEN` → cabecera `X-XSRF-TOKEN`).
+- Fortify aporta registro, login, recuperación, verificación de correo, perfil, contraseña y 2FA como endpoints JSON (`'views' => false`). Las pantallas son de React.
+- *Por qué:* mismo dominio, sin tokens en `localStorage` (no se exponen a XSS) y con flujos de cuenta probados en lugar de controladores propios.
+- *Descartado:* tokens Bearer (exigen guardar el token en el navegador) y mantener Breeze (sus vistas son Blade).
+
+**DD-07 · Verificación en dos pasos obligatoria para el administrador, en dos capas.**
+
+- Servidor: el middleware `admin.2fa` (`EnsureAdminHasTwoFactor`) responde 403 con `code: "two_factor_required"` en toda la API del dashboard si el admin no tiene 2FA confirmada.
+- SPA: `AdminLayout` muestra la pantalla "Activa la verificación en dos pasos" y lleva a `/profile#seguridad`.
+- La 2FA usa TOTP con confirmación (`confirm: true`) y pide confirmar la contraseña antes de activarla o desactivarla.
+
+**DD-08 · Autorización por flag `is_admin`.** Hay un único administrador. `is_admin` no está en `$fillable`, así que el registro no puede asignarlo; solo se asigna con `forceFill` en seeders o con tinker. El middleware `admin` (`AdminMiddleware`) protege las rutas y las *Form Requests* del dashboard repiten la verificación en `authorize()`.
+
+**DD-09 · El nombre de usuario es obligatorio y único.** La tabla `users` ya tenía `username` único. Las acciones de Fortify (`app/Actions/Fortify`) lo piden en el registro y lo permiten editar en el perfil.
+
+**DD-36 · Interfaz y mensajes del servidor en español.** `APP_LOCALE=es`, con traducciones en `lang/es.json` (mensajes de Fortify y de los correos) y en `lang/es/` (autenticación, contraseñas y las reglas de validación que usa la aplicación). Las reglas sin traducción caen al inglés (`APP_FALLBACK_LOCALE=en`).
+
+**DD-10 · Correos con enlaces a la SPA.** El enlace de recuperación apunta a `/reset-password/{token}?email=…` (configurado en `AppServiceProvider`), una pantalla de React. La verificación de correo usa la ruta firmada de Fortify y luego redirige a `/profile?verified=1`.
+
+---
+
+## 5. Contenido HTML y blog
+
+**DD-11 · Todo HTML escrito por el administrador se sanea al guardar y al leer.** `App\Support\HtmlSanitizer` (basado en `symfony/html-sanitizer`) permite el formato del editor (párrafos, títulos, listas, enlaces, citas, imágenes) y elimina scripts, estilos, atributos de eventos, iframes y esquemas como `javascript:`. A todos los enlaces les fuerza `rel="noopener noreferrer"`.
+
+- Se sanea al guardar, para que lo almacenado sea seguro, y otra vez al entregar por la API, porque hay contenido antiguo que nunca pasó por el sanitizador.
+- La SPA muestra ese HTML con `RichContent` (`dangerouslySetInnerHTML`). Solo se usa con HTML que viene de la API.
+
+**DD-12 · Contenido nuevo en `content_html`; el contenido antiguo de Trix se lee sin migrarlo.** Las publicaciones escritas con Trix guardan su cuerpo en la tabla `rich_texts` (paquete `tonysm/rich-text-laravel`). Las nuevas, escritas con Tiptap, guardan HTML saneado en `blog_posts.content_html`. `BlogPost::html()` usa `content_html` si existe y, si no, el contenido de Trix. Al editar una publicación antigua, su contenido pasa a `content_html`.
+
+- *Por qué:* evita una migración de datos riesgosa con pocos posts y deja el modelo listo para agregar `content_json` cuando el editor lo necesite.
+
+**DD-13 · Slug único y estable.** El slug se genera del título al crear la publicación (`anillos`, `anillos-2`…) y **no cambia al editar el título**, para no romper enlaces publicados.
+
+**DD-14 · Imágenes del contenido como archivos, nunca en base64.** El editor sube cada imagen a `POST /api/admin/uploads/images` (JPG, PNG, WebP o GIF, hasta 5 MB) y la inserta por URL. Las imágenes quedan en `storage/app/public/content-images`. Las de Trix siguen en `trix-images`. Al borrar una publicación se borran las imágenes de ambas carpetas que aparecen en su contenido.
+
+**DD-15 · Textos institucionales como secciones con nombre.** "Presentación" (`descripcion`) y "Quién soy" (`historia`) viven en `info_contents`. Las secciones válidas están en el enum `App\Enums\ContentSection`; la ruta de edición solo acepta esos valores (404 para otros).
+
+---
+
+## 6. Auditoría
+
+**DD-16 · `spatie/laravel-activitylog` 4.x con descripciones legibles.** Cada acción del dashboard (editar textos, crear, editar o borrar publicaciones, subir imágenes) registra quién la hizo, sobre qué y una descripción en español, por ejemplo `Actualizó "Quién soy"`. El dashboard la muestra en **Actividad**.
+
+- *Por qué la versión 4:* la 5 exige PHP 8.4 y el servidor usa 8.3.
+- Se registra explícitamente en los controladores, no con el trait automático de los modelos, para que la descripción hable el idioma del negocio.
+
+---
+
+## 7. Seguridad
+
+| Medida | Dónde |
+|---|---|
+| CSP con *nonce* para scripts (solo propios y Google Analytics), `frame-ancestors 'none'`, `object-src 'none'` | `SecurityHeaders` |
+| HSTS (solo sobre HTTPS), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | `SecurityHeaders` |
+| Límite de intentos de login (5 por minuto por correo e IP) y de código 2FA | `FortifyServiceProvider` |
+| Límites de la API: 120/min general y del dashboard, 30/min de subidas | `AppServiceProvider` |
+| Validación de tipo real (MIME) y tamaño de imágenes | `ImageUploadController` |
+| Saneamiento de HTML | `HtmlSanitizer` (DD-11) |
+| Cookies de sesión solo por HTTPS en beta y producción | `SESSION_SECURE_COOKIE=true` |
+| Datos de ejemplo imposibles en producción | `DemoSeeder` falla fuera de `local`, `testing` y `e2e` |
+
+**DD-17 · `style-src` permite `'unsafe-inline'`.** El editor y algunos componentes aplican estilos en línea. Permitir estilos en línea tiene un riesgo bajo comparado con scripts, que sí exigen *nonce*.
+
+**DD-18 · La documentación de la API (`/docs/api`) solo está disponible en local.** Es el comportamiento por defecto de Scramble. Su interfaz carga recursos externos, así que queda fuera de la CSP.
+
+---
+
+## 8. Frontend
+
+**DD-19 · Organización por funcionalidad.** `resources/js/features/<área>` agrupa pantallas, llamadas a la API y componentes propios de cada área (auth, home, blog, admin). `components/` contiene solo lo reutilizable, y `lib/` contiene el cliente API, los tipos y las utilidades.
+
+**DD-20 · Estado del servidor en TanStack Query; Zustand solo para estado de interfaz.**
+
+- Los datos de la API (usuario, contenido, publicaciones) viven en la cache de TanStack Query, con claves por recurso. Las mutaciones invalidan esas claves.
+- El usuario actual se consulta con `useMe()` (`GET /api/me`, que devuelve `null` para visitantes).
+- Zustand guarda solo los mensajes flash (`stores/flash.ts`). No se duplican datos del servidor en stores.
+
+**DD-21 · Cliente HTTP propio sobre `fetch`.** `lib/api.ts` agrega las cabeceras JSON y el token CSRF, renueva el token una vez si recibe 419 y convierte los errores en `ApiError`, con `fieldErrors` listos para los formularios. Se descartó axios porque `fetch` cubre todo lo necesario y es una dependencia menos.
+
+**DD-22 · Formularios con react-hook-form + Zod; errores del servidor en el mismo campo.** Zod valida en el navegador para dar respuesta inmediata. Los 422 de Laravel se llevan a cada campo con `applyServerErrors`. La validación definitiva siempre está en el servidor.
+
+**DD-23 · Carga diferida de cuentas y dashboard.** Las pantallas de cuenta y todo `/admin` (incluido el editor Tiptap, el paquete más pesado) se cargan con `lazy` de React Router. El visitante del sitio público no descarga ese código.
+
+**DD-35 · Redirección después de iniciar sesión a cargo de la guarda.** Las pantallas de cuenta se cargan de forma diferida, así que navegar desde la página de login compite con la guarda `RequireGuest`, que redirige en cuanto hay usuario. Para evitarlo:
+
+- `useCompleteSignIn(destino)` guarda el destino (`sign-in-destination.ts`) y actualiza el usuario en la cache.
+- `RequireGuest` hace la única redirección, hacia ese destino.
+- Al cerrar sesión ocurre lo inverso: primero se navega al inicio y después se cierra la sesión. Así una página protegida no alcanza a redirigir al login.
+
+**DD-24 · Componentes al estilo shadcn/ui, escritos en el repositorio.** `Button`, `Input`, `Card`, `Alert` y `FormField` siguen las convenciones de shadcn/ui (variantes con `class-variance-authority`, `cn()` con `tailwind-merge`, `Slot` de Radix para `asChild`). Están en `components/ui` y se modifican libremente.
+
+**DD-25 · Sistema de diseño en `@theme` de Tailwind v4.** La paleta (`silver-*`, `ink`, `accent`, `danger`, `success`), las tipografías (Dragonwick para títulos, la del sistema para el texto) y los radios y sombras están definidos como variables en `resources/css/app.css`. Se mantiene la estética del sitio anterior: fondo oscuro con imagen, superficies plateadas translúcidas.
+
+**DD-26 · Accesibilidad como requisito.**
+
+- Enlace "Saltar al contenido".
+- Etiquetas asociadas a cada campo con `FormField` (`aria-invalid`, `aria-describedby`).
+- Roles `alert` y `status` en mensajes; `aria-current` en la navegación.
+- Respeto de `prefers-reduced-motion`.
+- Las pruebas E2E ejecutan axe en las vistas clave.
+
+**DD-27 · Íconos genéricos para redes sociales.** lucide-react ya no incluye logos de marcas, así que los enlaces a WhatsApp, Instagram y Facebook usan íconos genéricos con el nombre visible. También es más claro para lectores de pantalla.
+
+---
+
+## 9. Pruebas
+
+**DD-28 · Tres niveles de pruebas.**
+
+| Nivel | Qué cubre |
+|---|---|
+| PHPUnit (`tests/`) | API, autorización, saneamiento, 2FA, rutas de la SPA, cabeceras |
+| Vitest (`resources/js/**/*.test.ts(x)`) | Cliente API, utilidades, guardas del dashboard |
+| Playwright (`e2e/`) | Flujos completos en escritorio y móvil; axe para accesibilidad |
+
+**DD-29 · PHPUnit en lugar de Pest.** El proyecto ya usaba PHPUnit y Pest no aporta capacidades que se necesiten. Agregarlo sería solo una dependencia más.
+
+**DD-30 · Entorno `e2e` propio.** Playwright levanta la aplicación con `APP_ENV=e2e`, no `testing`. Con `testing`, Laravel desactiva la verificación CSRF y las pruebas no reflejarían el comportamiento real. La base es SQLite (`database/e2e.sqlite`) y se recrea en cada ejecución con `DemoSeeder`.
+
+**DD-31 · Código TOTP calculado en la prueba y sesiones guardadas.** El admin de ejemplo tiene un secreto TOTP fijo (`DemoSeeder::DEMO_TOTP_SECRET`). `e2e/support.ts` calcula el código igual que una app de autenticación, así que el flujo de 2FA se prueba completo.
+
+- Fortify rechaza reutilizar un código. Por eso `freshAdminCode()` anota la última ventana de 30 s usada y, si hace falta, espera la siguiente.
+- El proyecto `setup` (`e2e/auth.setup.ts`) inicia sesión una vez como admin y como cliente y guarda las sesiones en `e2e/.auth/`. El resto de las pruebas las reutiliza con `storageState`. Solo E2E-03 y E2E-04 recorren el login completo.
+
+**DD-32 · `@smoke` es de solo lectura.** Las pruebas marcadas `@smoke` pueden ejecutarse contra beta o producción (`E2E_BASE_URL`) porque no crean ni modifican datos. La prueba de rutas eliminadas se salta cuando el destino es producción.
+
+---
+
+## Despliegue
+
+**DD-33 · Rama de artefactos + Git Version Control de cPanel.**
+
+```mermaid
+flowchart LR
+  P["push a jpjoyas-react-remake"] --> CI["GitHub Actions<br/>deploy/build.sh beta --push"]
+  CI -->|"tests, npm run build,<br/>composer install --no-dev"| R["rama deploy-beta<br/>(código + vendor + public/build + .cpanel.yml)"]
+  R -->|"cPanel: Update from Remote<br/>+ Deploy HEAD Commit"| Y[".cpanel.yml"]
+  Y --> D["/home1/jpjoyas/beta-app<br/>migrate --force · storage:link · optimize"]
+```
+
+- `deploy/build.sh` arma el paquete a partir de `git archive` (solo archivos versionados), sin tests, `e2e/`, `deploy/` ni archivos `.zip`, y genera `.cpanel.yml` desde `deploy/cpanel.yml.template`.
+- `.cpanel.yml` borra y vuelve a copiar el código (para no dejar archivos obsoletos), pero **nunca** toca `.env` ni `storage/`.
+- La ruta del PHP de línea de comandos del servidor se pasa en `PHP_BIN` (por defecto `/usr/local/bin/php`).
+- El archivo `REVISION` del paquete indica qué commit está desplegado.
+
+**DD-34 · Ejecutar comandos en el servidor sin terminal.** Cuando hace falta un comando puntual (por ejemplo, `php artisan route:list`), se agrega un cron temporal que escribe su salida en un archivo fuera de `public_html`, se lee con el Administrador de archivos y se elimina el cron.
+
+---
+
+## 11. Dependencias y versiones
+
+| Paquete | Versión | Nota |
+|---|---|---|
+| `laravel/framework` | ^13.0 | Exige PHP 8.3 |
+| `laravel/fortify` | ^1.36 (1.45 instalada) | Desde 1.37 depende de `laravel/passkeys`. Las passkeys están desactivadas en `config/fortify.php` y su migración no se incluyó |
+| `laravel/sanctum` | ^4.0 | |
+| `spatie/laravel-activitylog` | ^4.12 | La 5.x exige PHP 8.4 (DD-16) |
+| `symfony/html-sanitizer` | ^7.4 | La 8.x exige PHP 8.4 |
+| `tonysm/rich-text-laravel` | ^3.12 | Solo para leer publicaciones antiguas de Trix |
+| `dedoc/scramble` | ^0.13 | OpenAPI generado desde el código |
+| `bacon/bacon-qr-code` (vía Fortify) | ^3.0 | Requiere la extensión `iconv` de PHP |
+| React / React Router | 19 / 8 | |
+| Vite / Tailwind CSS | 8 / 4 | |
+| TypeScript | 5.x | `openapi-typescript` aún no admite TypeScript 7 |
+
+`composer.json` fija `config.platform.php = 8.3.0` (ver §1).
+
+---
+
+## 12. Deuda técnica conocida
+
+| Tema | Detalle |
+|---|---|
+| Tipos de la API | `lib/types.ts` toma `User`, `ContentSection` y `BlogPostSummary` de `lib/api-schema.d.ts`, generado desde OpenAPI (`storage/api-docs/openapi.json`). Siguen escritos a mano los que Scramble no infiere (detalle de publicación, paginación, actividad). Hay que regenerar ambos archivos al cambiar la API |
+| Contenido de Trix | Las publicaciones antiguas siguen en `rich_texts`. Al migrarlas a `content_html` se podrá retirar `tonysm/rich-text-laravel` |
+| Google Analytics sin consentimiento | La etiqueta se carga como en el sitio anterior. Falta el banner de consentimiento |
+| `SpaController::ROUTES` | Hay que mantenerlo sincronizado con `app/router.tsx` (DD-03) |
+| WebKit en CI | Los perfiles `mobile-webkit` necesitan `npx playwright install webkit` en la máquina que ejecuta las pruebas |
+| Código heredado sin formatear | Dos migraciones antiguas y `config/auth.php` no cumplen el estilo de Pint. Se dejaron sin tocar para no mezclar cambios de formato con cambios de comportamiento |
