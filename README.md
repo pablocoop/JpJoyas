@@ -12,6 +12,7 @@ Es una aplicación web reactiva: una SPA en **React** servida por **Laravel**, q
 - [Puesta en marcha local](#puesta-en-marcha-local)
 - [Comandos](#comandos)
 - [Pruebas](#pruebas)
+- [Convención de commits](#convención-de-commits)
 - [Despliegue](#despliegue)
 - [Variables de entorno](#variables-de-entorno)
 - [Catálogo e inventario](#catálogo-e-inventario)
@@ -147,6 +148,24 @@ npm run e2e
 ```
 
 Para correr el subconjunto `@smoke` contra un entorno desplegado (solo lectura; no necesita cuentas de ejemplo), ver [Despliegue](#despliegue).
+
+## Convención de commits
+
+Los mensajes siguen el formato de [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/):
+
+```
+tipo(scope): Descripción breve del cambio.
+
+Cuerpo opcional: qué cambia y por qué. Si son varios puntos, en viñetas.
+```
+
+- **Tipo:** `feat` (funcionalidad nueva), `fix` (corrección), `docs`, `style`, `refactor`, `perf`, `test`, `build` (compilación y despliegue), `ci` o `chore`.
+- **Scope:** la parte del proyecto afectada, en minúsculas; por ejemplo `blog`, `auth`, `admin`, `api`, `spa`, `deploy`, `security` o `readme`.
+- **Descripción:** en español y en presente ("Agrega…", "Corrige…"), con mayúscula inicial y punto final. La primera línea completa no debería pasar de unos 72 caracteres.
+- Cada commit agrupa un cambio coherente; si cuesta resumirlo en una línea, conviene dividirlo.
+- Los mensajes no incluyen líneas `Co-Authored-By` de asistentes de IA.
+
+Los commits automáticos de la rama `deploy-produccion` usan el mismo formato: `build(deploy): Genera el paquete produccion desde <commit>.`
 
 ## Despliegue
 
