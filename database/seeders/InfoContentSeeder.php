@@ -1,0 +1,27 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\InfoContent;
+use Illuminate\Database\Seeder;
+
+/**
+ * Textos iniciales de "Presentación" y "Quién soy". No sobrescribe textos ya
+ * editados desde el dashboard.
+ */
+class InfoContentSeeder extends Seeder
+{
+    public function run(): void
+    {
+        InfoContent::query()->firstOrCreate(['section' => 'descripcion'], ['body' => <<<'HTML'
+            <p>Joyería online de Villarrica, creada por Juan Pablo Osorio Valenzuela con un objetivo claro: ofrecer joyas de plata de primera calidad, elaboradas con prolijidad, precisión, y diseñadas para ser accesibles sin comprometer la excelencia.</p>
+            <p>Al eliminar los intermediarios, te ofrecemos joyas sin sobreprecios ni comisiones por reventa, directamente del fabricante a tus manos. Descubre la auténtica calidad de la plata, sin costos innecesarios.</p>
+            HTML]);
+
+        InfoContent::query()->firstOrCreate(['section' => 'historia'], ['body' => <<<'HTML'
+            <p>Mi historia con la joyería comenzó en 2017, cuando empecé a vender joyas de plata importadas desde fábricas de Italia y Tailandia. Sin embargo, pronto descubrí que mis habilidades manuales y formación profesional me permitían crear algo más auténtico: joyas diseñadas y fabricadas por mí mismo.</p>
+            <p>Con el tiempo, he descubierto la verdadera ventaja de trabajar con plata pura, libre de aleaciones que pueden alterar su calidad y brillo. Esto me permite crear joyas que no solo son hermosas, sino que también mantienen su pureza y valor. Mis diseños reflejan la esencia de la idiosincrasia chilena y son elaborados con dedicación y atención al detalle, lo que me permite ofrecer piezas de alta calidad a precios justos.</p>
+            <p>Hoy en día, me enorgullece ofrecer joyas que no solo son hermosas, sino que también llevan un pedacito de mi historia y dedicación.</p>
+            HTML]);
+    }
+}
