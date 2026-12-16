@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 #
-# Construye el paquete desplegable de la aplicación y lo deja en una rama de
-# artefactos que cPanel (Git Version Control) clona y despliega con .cpanel.yml.
+# Construye el paquete desplegable de la aplicación y lo deja en la rama de
+# artefactos deploy-produccion, que el servidor clona con cPanel (Git Version
+# Control) e instala con _deploy/desplegar.sh.
 #
 # El servidor no tiene Node.js ni terminal: todo lo que requiere compilación
 # (dependencias de Composer y la SPA) llega listo en el paquete.
 #
 # Uso:
-#   deploy/build.sh <entorno> [--push] [--skip-tests]
+#   deploy/build.sh produccion [--push] [--skip-tests]
 #
-#   entorno       produccion  jpjoyas.cl (rama de artefactos deploy-produccion)
-#                 beta        beta.jpjoyas.cl (rama deploy-beta; aún sin configurar en cPanel)
 #   --push        publica la rama de artefactos en origin
 #   --skip-tests  omite la ejecución de tests (solo para pruebas del script)
 #
@@ -32,24 +31,11 @@ for arg in "$@"; do
   esac
 done
 
-case "$ENVIRONMENT" in
-  produccion)
-    BRANCH="deploy-produccion"
-    TEMPLATE="cpanel.produccion.yml.template"
-    APP_PATH="/home1/jpjoyas/laravel"
-    WEB_PATH="/home1/jpjoyas/public_html"
-    ;;
-  beta)
-    BRANCH="deploy-beta"
-    TEMPLATE="cpanel.yml.template"
-    APP_PATH="/home1/jpjoyas/beta-app"
-    WEB_PATH=""
-    ;;
-  *)
-    echo "Uso: deploy/build.sh produccion|beta [--push] [--skip-tests]" >&2
-    exit 2
-    ;;
-esac
+if [ "$ENVIRONMENT" != produccion ]; then
+  echo "Uso: deploy/build.sh produccion [--push] [--skip-tests]" >&2
+  exit 2
+fi
+BRANCH="deploy-produccion"
 
 PHP_BIN="${PHP_BIN:-/usr/local/bin/php}"
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -80,18 +66,24 @@ find "$PKG/vendor" -name .git -prune -exec rm -rf {} +
 echo "==> Compilando la SPA"
 (cd "$PKG" && npm ci --no-audit --no-fund && npm run build && rm -rf node_modules)
 
-# Front controller de producción (public_html/index.php apunta a ../laravel).
-mkdir -p "$PKG/_web"
-cp "$APP_DIR/deploy/public_html/index.php" "$PKG/_web/index.php"
+# Scripts y archivos que se usan en el servidor al instalar el paquete.
+mkdir -p "$PKG/_deploy"
+cp "$APP_DIR"/deploy/servidor/{desplegar.sh,htaccess-https.conf,index.php} "$PKG/_deploy/"
+cat > "$PKG/_deploy/entorno.sh" <<ENTORNO
+# Rutas del servidor. Lo genera deploy/build.sh.
+APP="\${JPJOYAS_APP:-\$HOME/laravel}"
+WEB="\${JPJOYAS_WEB:-\$HOME/public_html}"
+PHP="\${JPJOYAS_PHP:-$PHP_BIN}"
+BRANCH="$BRANCH"
+STATE_DIR="\${JPJOYAS_STATE_DIR:-\$HOME/despliegue-jpjoyas}"
+ENTORNO
+cp "$APP_DIR/deploy/cpanel.yml" "$PKG/.cpanel.yml"
 
 # Archivos que no deben llegar al servidor.
 rm -rf "$PKG/tests" "$PKG/e2e" "$PKG/deploy" "$PKG/.env" "$PKG"/*.zip "$PKG/public"/*.zip "$PKG/public/public" \
   "$PKG/public/images/contra.txt" "$PKG/storage" "$PKG/node_modules" \
   "$PKG"/{playwright.config.ts,vite.config.ts,vitest.config.ts,tsconfig.json,docker-compose.yml,phpunit.xml,package.json,package-lock.json}
 
-echo "==> Generando .cpanel.yml"
-sed -e "s#__DEPLOY_PATH__#$APP_PATH#g" -e "s#__APP_PATH__#$APP_PATH#g" -e "s#__WEB_PATH__#$WEB_PATH#g" -e "s#__PHP_BIN__#$PHP_BIN#g" \
-  "$APP_DIR/deploy/$TEMPLATE" > "$PKG/.cpanel.yml"
 echo "$SOURCE_SHA" > "$PKG/REVISION"
 
 echo "==> Actualizando la rama $BRANCH"
@@ -119,5 +111,5 @@ fi
 
 if [ "$PUSH" = true ]; then
   git -C "$WORK_DIR/branch" push --quiet origin "$BRANCH"
-  echo "Rama $BRANCH publicada. En cPanel: Git Version Control → Update from Remote → Deploy HEAD Commit."
+  echo "Rama $BRANCH publicada. El servidor la instala con el cron de despliegue (o Deploy HEAD Commit en cPanel)."
 fi
