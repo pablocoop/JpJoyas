@@ -68,7 +68,7 @@ echo "==> Compilando la SPA"
 
 # Scripts y archivos que se usan en el servidor al instalar el paquete.
 mkdir -p "$PKG/_deploy"
-cp "$APP_DIR"/deploy/servidor/{desplegar.sh,htaccess-https.conf,index.php} "$PKG/_deploy/"
+cp "$APP_DIR"/deploy/servidor/{desplegar.sh,actualizar.sh,htaccess-https.conf,index.php} "$PKG/_deploy/"
 cat > "$PKG/_deploy/entorno.sh" <<ENTORNO
 # Rutas del servidor. Lo genera deploy/build.sh.
 APP="\${JPJOYAS_APP:-\$HOME/laravel}"

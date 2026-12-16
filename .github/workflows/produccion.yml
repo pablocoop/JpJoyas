@@ -1,8 +1,8 @@
 # Construye el paquete de jpjoyas.cl y lo publica en la rama deploy-produccion.
 #
 # Se ejecuta con cada push a la rama `produccion` (o a mano desde Actions).
-# No despliega por sí solo: el paquete queda en deploy-produccion y se instala
-# desde cPanel (Git Version Control → Update from Remote → Deploy HEAD Commit).
+# El servidor lo instala solo: un cron de cPanel revisa deploy-produccion cada
+# 5 minutos y ejecuta _deploy/desplegar.sh cuando hay un paquete nuevo.
 name: Produccion
 
 on:
