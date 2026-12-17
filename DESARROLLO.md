@@ -167,7 +167,16 @@ flowchart LR
 
 **DD-24 · Componentes al estilo shadcn/ui, escritos en el repositorio.** `Button`, `Input`, `Card`, `Alert` y `FormField` siguen las convenciones de shadcn/ui (variantes con `class-variance-authority`, `cn()` con `tailwind-merge`, `Slot` de Radix para `asChild`). Están en `components/ui` y se modifican libremente.
 
-**DD-25 · Sistema de diseño en `@theme` de Tailwind v4.** La paleta (`silver-*`, `ink`, `accent`, `danger`, `success`), las tipografías (Dragonwick para títulos, la del sistema para el texto) y los radios y sombras están definidos como variables en `resources/css/app.css`. Se mantiene la estética del sitio anterior: fondo oscuro con imagen, superficies plateadas translúcidas.
+**DD-25 · Sistema de diseño en `@theme` de Tailwind v4.** *Reemplazada por DD-40 (slice 2).* La paleta (`silver-*`, `ink`, `accent`, `danger`, `success`), las tipografías (Dragonwick para títulos, la del sistema para el texto) y los radios y sombras están definidos como variables en `resources/css/app.css`. Se mantiene la estética del sitio anterior: fondo oscuro con imagen, superficies plateadas translúcidas.
+
+**DD-40 · Sistema de diseño plata (slice 2, `docs/design-system.md`).** Reemplaza a DD-25. Tokens del mockup final en el `@theme` de `resources/css/app.css` (`--color-bg`, `surface`, `surface-2`, `line`, `line-strong`, `text`, `muted`, `metal-hi`, `focus`, `danger`, `success`; radios `card` 8 px y `btn` 4 px; curvas `jewel` y `soft`) y variables en `:root` (degradados `--metal`, `--art-bg`, `--brushed`, `--btn-bg`, forma `--oct`, duraciones, `--top-h`). Decisiones:
+
+- **Superficies por reasignación de tokens.** `[data-surface="silver"]` cambia `--color-text`, `--color-muted`, líneas, foco y botón; las utilidades de Tailwind leen las variables, así que un componente no cambia sus clases según la superficie.
+- **Fuentes empaquetadas:** Gilda Display (`@fontsource/gilda-display/400.css`) y Urbanist variable (`@fontsource-variable/urbanist/wght.css`), ≈ 48 KB en latín; Dragonwick queda para la firma. Sin CDN (CSP `font-src 'self'`).
+- **Liviano para teléfonos básicos (S2-D29):** el fondo cepillado va en `body::before` fijo (no `background-attachment: fixed`) y la barra y `Surface` no usan `backdrop-filter`.
+- **Botones:** `primary` usa `.btn-metal` (degradado `--btn-bg`), `secondary` es un borde sobre transparente y `danger` es salmón con texto oscuro (8:1).
+- **Tokens de movimiento** en `resources/js/lib/motion.ts`; `motion.test.ts` verifica que coincidan con `app.css`. `usePrefersReducedMotion()` para lo que anima con JavaScript; la regla CSS global cubre el resto.
+- **Migración del slice 1** por equivalencias: `text-silver-900/800` → `text-text`, `text-silver-700/600/400` → `text-muted`, `bg-silver-100/50/white` → `bg-surface`, `bg-silver-200` → `bg-surface-2`, `border-silver-*` → `border-line` o `border-line-strong`; el contenido HTML usa `prose-invert`.
 
 **DD-26 · Accesibilidad como requisito.**
 
@@ -277,6 +286,7 @@ Se probó con el build completo del entorno `react` (Composer y npm simulados) y
 | `dedoc/scramble` | ^0.13 | OpenAPI generado desde el código |
 | `bacon/bacon-qr-code` (vía Fortify) | ^3.0 | Requiere la extensión `iconv` de PHP |
 | React / React Router | 19 / 8 | |
+| `@fontsource/gilda-display` / `@fontsource-variable/urbanist` | 5.3 / 5.3 | Fuentes del sistema de diseño (DD-40) |
 | Vite / Tailwind CSS | 8 / 4 | |
 | TypeScript | 5.x | `openapi-typescript` aún no admite TypeScript 7 |
 

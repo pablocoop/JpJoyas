@@ -25,7 +25,7 @@ export default function BlogListPage() {
     return (
         <div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="font-display text-4xl text-silver-900">Publicaciones</h1>
+                <h1 className="font-display text-4xl text-text">Publicaciones</h1>
                 <Button asChild>
                     <Link to="/admin/blog/nuevo">
                         <Plus aria-hidden /> Nueva publicación
@@ -35,9 +35,9 @@ export default function BlogListPage() {
             {isPending && <PageLoading />}
             {isError && <PageError onRetry={() => refetch()} />}
             {data && (
-                <div className="mt-6 overflow-x-auto rounded-lg border border-silver-300 bg-white">
+                <div className="mt-6 overflow-x-auto rounded-lg border border-line bg-surface">
                     <table className="w-full text-left text-sm">
-                        <thead className="bg-silver-50 text-silver-700">
+                        <thead className="bg-surface text-muted">
                             <tr>
                                 <th scope="col" className="px-4 py-3 font-medium">Título</th>
                                 <th scope="col" className="px-4 py-3 font-medium">Fecha</th>
@@ -47,13 +47,13 @@ export default function BlogListPage() {
                         <tbody>
                             {data.data.length === 0 && (
                                 <tr>
-                                    <td colSpan={3} className="px-4 py-6 text-center text-silver-700">Aún no hay publicaciones.</td>
+                                    <td colSpan={3} className="px-4 py-6 text-center text-muted">Aún no hay publicaciones.</td>
                                 </tr>
                             )}
                             {data.data.map((post) => (
-                                <tr key={post.id} className="border-t border-silver-200">
-                                    <td className="px-4 py-3 font-medium text-silver-900">{post.title}</td>
-                                    <td className="whitespace-nowrap px-4 py-3 text-silver-700">{formatDate(post.published_at)}</td>
+                                <tr key={post.id} className="border-t border-line">
+                                    <td className="px-4 py-3 font-medium text-text">{post.title}</td>
+                                    <td className="whitespace-nowrap px-4 py-3 text-muted">{formatDate(post.published_at)}</td>
                                     <td className="px-4 py-3">
                                         <div className="flex justify-end gap-1">
                                             <Button asChild variant="ghost" size="icon">

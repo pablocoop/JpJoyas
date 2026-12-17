@@ -18,11 +18,11 @@ export function BlogIndexPage() {
                     <ArrowLeft aria-hidden /> Volver al inicio
                 </Link>
             </Button>
-            <h1 className="mb-10 mt-6 text-center font-display text-4xl text-silver-900 sm:text-5xl">Publicaciones</h1>
+            <h1 className="mb-10 mt-6 text-center font-display text-4xl text-text sm:text-5xl">Publicaciones</h1>
 
             {isPending && <PageLoading />}
             {isError && <PageError onRetry={() => refetch()} />}
-            {data && data.data.length === 0 && <p className="rounded-lg bg-silver-200 p-6 text-center text-silver-800">No hay publicaciones aún.</p>}
+            {data && data.data.length === 0 && <p className="rounded-lg bg-surface-2 p-6 text-center text-text">No hay publicaciones aún.</p>}
             {data && data.data.length > 0 && (
                 <div className="space-y-8">
                     {data.data.map((post) => (

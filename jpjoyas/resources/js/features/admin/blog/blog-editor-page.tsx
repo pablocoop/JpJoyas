@@ -60,13 +60,13 @@ export default function BlogEditorPage() {
 
     return (
         <form onSubmit={submit} className="space-y-4" noValidate>
-            <h1 className="font-display text-4xl text-silver-900">{isNew ? 'Nueva publicación' : 'Editar publicación'}</h1>
+            <h1 className="font-display text-4xl text-text">{isNew ? 'Nueva publicación' : 'Editar publicación'}</h1>
             {formError && <Alert tone="error">{formError}</Alert>}
             <FormField label="Título" error={errors.title}>
                 <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} required />
             </FormField>
             <div className="space-y-1.5">
-                <span className="block text-sm font-medium text-silver-900">Contenido</span>
+                <span className="block text-sm font-medium text-text">Contenido</span>
                 <RichTextEditor label="Contenido" value={html ?? ''} onChange={setHtml} allowImages placeholder="Escribe la publicación…" />
                 {errors.html && <p role="alert" className="text-xs text-danger">{errors.html}</p>}
             </div>

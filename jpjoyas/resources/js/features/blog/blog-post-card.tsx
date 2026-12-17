@@ -6,18 +6,18 @@ import { formatDate } from '@/lib/utils';
 
 export function BlogPostCard({ post }: { post: BlogPostSummary }) {
     return (
-        <article className="rounded-(--radius-card) bg-silver-200 p-6 shadow-(--shadow-card)">
+        <article className="rounded-(--radius-card) bg-surface-2 p-6 shadow-(--shadow-card)">
             <div className="flex flex-col gap-6 md:flex-row md:items-start">
                 <div className="flex min-w-0 flex-1 flex-col">
-                    <h3 className="text-2xl font-bold text-silver-900">
+                    <h3 className="text-2xl font-bold text-text">
                         <Link to={`/blog/${post.slug}`} className="hover:underline">
                             {post.title}
                         </Link>
                     </h3>
-                    <p className="mb-3 mt-1 text-sm text-silver-600">
+                    <p className="mb-3 mt-1 text-sm text-muted">
                         por {post.author} · <time dateTime={post.published_at ?? undefined}>{formatDate(post.published_at)}</time>
                     </p>
-                    <p className="mb-4 break-words text-silver-800">{post.excerpt}</p>
+                    <p className="mb-4 break-words text-text">{post.excerpt}</p>
                     <div>
                         <Button asChild variant="secondary" size="sm">
                             <Link to={`/blog/${post.slug}`} aria-label={`Leer más: ${post.title}`}>

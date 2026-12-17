@@ -1,3 +1,6 @@
+// Fuentes del sistema de diseño, empaquetadas por Vite (docs/design-system.md §3).
+import '@fontsource/gilda-display/400.css';
+import '@fontsource-variable/urbanist/wght.css';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

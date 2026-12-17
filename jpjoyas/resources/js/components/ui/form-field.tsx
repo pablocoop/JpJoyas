@@ -21,11 +21,11 @@ export function FormField({ label, error, hint, children }: FormFieldProps) {
 
     return (
         <div className="space-y-1.5">
-            <label htmlFor={id} className="block text-sm font-medium text-silver-900">
+            <label htmlFor={id} className="block text-sm font-medium text-text">
                 {label}
             </label>
             {control}
-            {hint && !error && <p className="text-xs text-silver-600">{hint}</p>}
+            {hint && !error && <p className="text-xs text-muted">{hint}</p>}
             {error && (
                 <p id={errorId} role="alert" className="text-xs text-danger">
                     {error}

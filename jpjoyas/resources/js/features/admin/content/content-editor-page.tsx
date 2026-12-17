@@ -62,7 +62,7 @@ function ContentEditor({ section }: { section: ContentSection }) {
 
     return (
         <div className="space-y-4">
-            <h1 className="font-display text-4xl text-silver-900">{title}</h1>
+            <h1 className="font-display text-4xl text-text">{title}</h1>
             {error && <Alert tone="error">{error}</Alert>}
             <div className="flex gap-2" role="tablist" aria-label="Modo">
                 <Button role="tab" aria-selected={!preview} variant={preview ? 'ghost' : 'secondary'} size="sm" onClick={() => setPreview(false)}>
@@ -74,7 +74,7 @@ function ContentEditor({ section }: { section: ContentSection }) {
             </div>
             {preview ? (
                 <Card>
-                    <RichContent html={html} className="text-lg leading-relaxed text-silver-800" />
+                    <RichContent html={html} className="text-lg leading-relaxed text-text" />
                 </Card>
             ) : (
                 <RichTextEditor label={title} value={html} onChange={setHtml} />

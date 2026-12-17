@@ -3,9 +3,9 @@ import { cn } from '@/lib/utils';
 import { useFlash } from '@/stores/flash';
 
 const tones = {
-    success: 'border-success/40 bg-white text-success',
-    error: 'border-danger/40 bg-white text-danger',
-    info: 'border-silver-400 bg-white text-silver-900',
+    success: 'border-success/40 bg-surface-2 text-success',
+    error: 'border-danger/40 bg-surface-2 text-danger',
+    info: 'border-line-strong bg-surface-2 text-text',
 };
 
 export function FlashMessages() {
@@ -15,7 +15,7 @@ export function FlashMessages() {
             {messages.map((m) => (
                 <div
                     key={m.id}
-                    className={cn('pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-lg border px-4 py-3 text-sm shadow-lg', tones[m.tone])}
+                    className={cn('pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-card border px-4 py-3 text-sm shadow-card', tones[m.tone])}
                 >
                     <p className="flex-1">{m.text}</p>
                     <button type="button" onClick={() => dismiss(m.id)} aria-label="Cerrar mensaje" className="opacity-70 hover:opacity-100">

@@ -73,7 +73,7 @@ export function RegisterPage() {
                     Crear cuenta
                 </Button>
                 <p className="text-center text-sm">
-                    <Link to="/login" className="text-silver-800 underline">
+                    <Link to="/login" className="text-text underline">
                         Ya tengo cuenta
                     </Link>
                 </p>

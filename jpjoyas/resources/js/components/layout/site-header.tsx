@@ -32,14 +32,14 @@ export function SiteHeader() {
     }
 
     const linkClass = ({ isActive }: { isActive: boolean }) =>
-        cn('rounded-md px-3 py-2 text-sm font-medium text-silver-800 hover:bg-silver-200', isActive && 'bg-silver-200 text-ink');
+        cn('rounded-md px-3 py-2 text-sm font-medium text-text hover:bg-surface-2', isActive && 'bg-surface-2 text-text');
 
     return (
-        <header className="sticky top-0 z-40 border-b border-silver-400/50 bg-silver-100/95 backdrop-blur">
+        <header className="sticky top-0 z-40 border-b border-line bg-bg-deep/95">
             <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
                 <Link to="/" className="flex items-center gap-3" aria-label="JP Joyas, inicio">
-                    <img src="/images/logo-jpjoyas.svg" alt="" className="h-10 w-auto" />
-                    <span className="font-display text-2xl text-silver-900">JP Joyas</span>
+                    <span className="jp-logo w-14" aria-hidden />
+                    <span className="font-display text-2xl text-text">JP Joyas</span>
                 </Link>
 
                 <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
@@ -65,7 +65,7 @@ export function SiteHeader() {
                                     <UserIcon className="size-4" aria-hidden /> {user.name}
                                 </span>
                             </NavLink>
-                            <button type="button" onClick={handleLogout} className="rounded-md p-2 text-silver-700 hover:bg-silver-200" aria-label="Cerrar sesión">
+                            <button type="button" onClick={handleLogout} className="rounded-md p-2 text-muted hover:bg-surface-2" aria-label="Cerrar sesión">
                                 <LogOut className="size-4" />
                             </button>
                         </>
@@ -78,7 +78,7 @@ export function SiteHeader() {
 
                 <button
                     type="button"
-                    className="rounded-md p-2 text-silver-800 hover:bg-silver-200 md:hidden"
+                    className="rounded-md p-2 text-text hover:bg-surface-2 md:hidden"
                     aria-expanded={open}
                     aria-controls="mobile-nav"
                     aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
@@ -89,7 +89,7 @@ export function SiteHeader() {
             </div>
 
             {open && (
-                <nav id="mobile-nav" aria-label="Principal" className="border-t border-silver-300 px-4 pb-4 md:hidden">
+                <nav id="mobile-nav" aria-label="Principal" className="border-t border-line px-4 pb-4 md:hidden">
                     <ul className="flex flex-col gap-1 pt-2">
                         {NAV.map((item) => (
                             <li key={item.to}>
@@ -113,7 +113,7 @@ export function SiteHeader() {
                                     </NavLink>
                                 </li>
                                 <li>
-                                    <button type="button" onClick={handleLogout} className="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-silver-800 hover:bg-silver-200">
+                                    <button type="button" onClick={handleLogout} className="w-full rounded-md px-3 py-2 text-left text-sm font-medium text-text hover:bg-surface-2">
                                         Cerrar sesión
                                     </button>
                                 </li>

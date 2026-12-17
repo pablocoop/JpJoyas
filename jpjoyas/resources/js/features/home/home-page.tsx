@@ -16,7 +16,7 @@ import { useSiteContent } from './api';
 import { SERVICES } from './services';
 
 function SectionTitle({ children }: { children: ReactNode }) {
-    return <h2 className="mb-4 px-2 text-center font-display text-3xl text-silver-900 md:text-left">{children}</h2>;
+    return <h2 className="mb-4 px-2 text-center font-display text-3xl text-text md:text-left">{children}</h2>;
 }
 
 function EditableSection({ id, title, section, html, canEdit }: { id: string; title: string; section: ContentSection; html?: string; canEdit: boolean }) {
@@ -33,7 +33,7 @@ function EditableSection({ id, title, section, html, canEdit }: { id: string; ti
                         </Link>
                     </Button>
                 )}
-                {html === undefined ? <Spinner /> : <RichContent html={html} className="text-lg leading-relaxed text-silver-800" />}
+                {html === undefined ? <Spinner /> : <RichContent html={html} className="text-lg leading-relaxed text-text" />}
             </Card>
         </section>
     );
@@ -55,11 +55,11 @@ export function HomePage() {
     return (
         <Surface className="mx-auto max-w-5xl">
             <section id="titulo" className="mb-6 text-center">
-                <h1 className="mb-2 font-display text-[2.75rem] tracking-tight text-silver-900 sm:text-5xl md:text-6xl lg:text-7xl">JP Joyas</h1>
-                <p className="font-display text-lg text-silver-800">Joyería online de Villarrica.</p>
-                <div className="mt-4 inline-block rounded-lg border border-silver-500 px-6 py-4">
-                    <p className="mb-4 text-lg text-silver-800">Accede al catálogo de mis redes sociales</p>
-                    <SocialLinks linkClassName="border-silver-600 text-silver-900 hover:bg-silver-200" />
+                <h1 className="mb-2 font-display text-[2.75rem] tracking-tight text-text sm:text-5xl md:text-6xl lg:text-7xl">JP Joyas</h1>
+                <p className="font-display text-lg text-text">Joyería online de Villarrica.</p>
+                <div className="mt-4 inline-block rounded-lg border border-line-strong px-6 py-4">
+                    <p className="mb-4 text-lg text-text">Accede al catálogo de mis redes sociales</p>
+                    <SocialLinks linkClassName="border-line-strong text-text hover:bg-surface-2" />
                 </div>
             </section>
 
@@ -77,8 +77,8 @@ export function HomePage() {
                 <div className="grid gap-6 md:grid-cols-2">
                     {SERVICES.map((s) => (
                         <Card key={s.title}>
-                            <h3 className="mb-2 text-xl font-bold text-silver-900">{s.title}</h3>
-                            <p className="text-silver-700">{s.text}</p>
+                            <h3 className="mb-2 text-xl font-bold text-text">{s.title}</h3>
+                            <p className="text-muted">{s.text}</p>
                         </Card>
                     ))}
                 </div>

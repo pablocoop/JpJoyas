@@ -27,13 +27,13 @@ export function BlogPostPage() {
             </Button>
             <article className="mt-6">
                 <header className="mb-8 text-center">
-                    <h1 className="text-3xl font-bold text-silver-900 sm:text-4xl">{post.title}</h1>
-                    <p className="mt-2 text-sm text-silver-700">
+                    <h1 className="text-3xl font-bold text-text sm:text-4xl">{post.title}</h1>
+                    <p className="mt-2 text-sm text-muted">
                         por {post.author} · <time dateTime={post.published_at ?? undefined}>{formatDate(post.published_at)}</time>
                     </p>
                 </header>
                 {post.image_url && <img src={post.image_url} alt="" className="mb-6 max-h-96 w-full rounded-md object-cover shadow" />}
-                <RichContent html={post.html} className="prose-lg text-silver-900" />
+                <RichContent html={post.html} className="prose-lg text-text" />
                 {post.video_url && (
                     <video controls className="mt-6 w-full rounded-md" preload="metadata">
                         <source src={post.video_url} />

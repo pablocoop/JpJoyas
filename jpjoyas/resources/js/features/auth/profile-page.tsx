@@ -25,16 +25,16 @@ export function ProfilePage() {
 
     return (
         <Surface className="mx-auto max-w-3xl space-y-8">
-            <h1 className="font-display text-4xl text-silver-900">Mi perfil</h1>
+            <h1 className="font-display text-4xl text-text">Mi perfil</h1>
             {params.get('verified') === '1' && <Alert tone="success">Tu correo quedó verificado.</Alert>}
             <ProfileInformation user={user} />
             <PasswordForm />
             <section id="seguridad" aria-labelledby="seguridad-title" className="scroll-mt-24">
                 <Card>
-                    <h2 id="seguridad-title" className="flex items-center gap-2 text-xl font-semibold text-silver-900">
+                    <h2 id="seguridad-title" className="flex items-center gap-2 text-xl font-semibold text-text">
                         <ShieldCheck className="size-5" aria-hidden /> Verificación en dos pasos
                     </h2>
-                    <p className="mt-1 text-sm text-silver-700">
+                    <p className="mt-1 text-sm text-muted">
                         Agrega un código de tu teléfono al iniciar sesión.{user.is_admin && ' Es obligatoria para administrar el sitio.'}
                     </p>
                     <div className="mt-4">
@@ -74,7 +74,7 @@ function ProfileInformation({ user }: { user: User }) {
 
     return (
         <Card>
-            <h2 className="text-xl font-semibold text-silver-900">Datos de la cuenta</h2>
+            <h2 className="text-xl font-semibold text-text">Datos de la cuenta</h2>
             {!user.email_verified && (
                 <Alert className="mt-4">
                     Tu correo aún no está verificado.{' '}
@@ -140,7 +140,7 @@ function PasswordForm() {
 
     return (
         <Card>
-            <h2 className="text-xl font-semibold text-silver-900">Contraseña</h2>
+            <h2 className="text-xl font-semibold text-text">Contraseña</h2>
             <form onSubmit={onSubmit} className="mt-4 space-y-4" noValidate>
                 {formError && <Alert tone="error">{formError}</Alert>}
                 <FormField label="Contraseña actual" error={errors.current_password?.message}>
@@ -182,8 +182,8 @@ function DeleteAccount() {
 
     return (
         <Card className="border-danger/30">
-            <h2 className="text-xl font-semibold text-silver-900">Eliminar cuenta</h2>
-            <p className="mt-1 text-sm text-silver-700">Se borrarán tu cuenta y tus datos. Esta acción no se puede deshacer.</p>
+            <h2 className="text-xl font-semibold text-text">Eliminar cuenta</h2>
+            <p className="mt-1 text-sm text-muted">Se borrarán tu cuenta y tus datos. Esta acción no se puede deshacer.</p>
             {open ? (
                 <form onSubmit={onSubmit} className="mt-4 space-y-4" noValidate>
                     {formError && <Alert tone="error">{formError}</Alert>}

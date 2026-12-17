@@ -21,8 +21,8 @@ function ScrollManager() {
 
 export function PublicLayout() {
     return (
-        <div className="flex min-h-screen flex-col bg-black/30">
-            <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+        <div className="flex min-h-screen flex-col">
+            <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
                 Saltar al contenido
             </a>
             <ScrollManager />

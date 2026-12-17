@@ -83,7 +83,7 @@ export function LoginPage() {
                     <Button type="submit" className="w-full" disabled={challenge.formState.isSubmitting}>
                         Verificar
                     </Button>
-                    <button type="button" className="w-full text-sm text-silver-800 underline" onClick={() => setUseRecovery((v) => !v)}>
+                    <button type="button" className="w-full text-sm text-text underline" onClick={() => setUseRecovery((v) => !v)}>
                         {useRecovery ? 'Usar el código de la aplicación' : 'Usar un código de recuperación'}
                     </button>
                 </form>
@@ -101,18 +101,18 @@ export function LoginPage() {
                 <FormField label="Contraseña" error={credentials.formState.errors.password?.message}>
                     <Input type="password" autoComplete="current-password" {...credentials.register('password')} />
                 </FormField>
-                <label className="flex items-center gap-2 text-sm text-silver-800">
-                    <input type="checkbox" className="size-4 rounded border-silver-400" {...credentials.register('remember')} />
+                <label className="flex items-center gap-2 text-sm text-text">
+                    <input type="checkbox" className="size-4 rounded border-line" {...credentials.register('remember')} />
                     Recordarme
                 </label>
                 <Button type="submit" className="w-full" disabled={credentials.formState.isSubmitting}>
                     Ingresar
                 </Button>
                 <div className="flex justify-between text-sm">
-                    <Link to="/forgot-password" className="text-silver-800 underline">
+                    <Link to="/forgot-password" className="text-text underline">
                         ¿Olvidaste tu contraseña?
                     </Link>
-                    <Link to="/register" className="text-silver-800 underline">
+                    <Link to="/register" className="text-text underline">
                         Crear cuenta
                     </Link>
                 </div>

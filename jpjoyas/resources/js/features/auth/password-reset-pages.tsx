@@ -45,7 +45,7 @@ export function ForgotPasswordPage() {
                 </form>
             )}
             <p className="mt-4 text-center text-sm">
-                <Link to="/login" className="text-silver-800 underline">
+                <Link to="/login" className="text-text underline">
                     Volver a iniciar sesión
                 </Link>
             </p>

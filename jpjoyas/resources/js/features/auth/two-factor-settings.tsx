@@ -110,10 +110,10 @@ export function TwoFactorSettings({ enabled }: { enabled: boolean }) {
 
             {step === 'setup' && qr && (
                 <form onSubmit={submitCode} className="space-y-4">
-                    <p className="text-sm text-silver-800">Escanea el código con tu aplicación de autenticación (Google Authenticator, 1Password, Authy…) e ingresa el código que muestra.</p>
-                    <div className="inline-block rounded-lg bg-white p-3" data-testid="two-factor-qr" dangerouslySetInnerHTML={{ __html: qr.svg }} />
-                    <p className="text-sm text-silver-800">
-                        Clave manual: <code data-testid="two-factor-secret" className="rounded bg-silver-100 px-1.5 py-0.5 font-mono">{qr.secret}</code>
+                    <p className="text-sm text-text">Escanea el código con tu aplicación de autenticación (Google Authenticator, 1Password, Authy…) e ingresa el código que muestra.</p>
+                    <div className="inline-block rounded-lg bg-surface p-3" data-testid="two-factor-qr" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+                    <p className="text-sm text-text">
+                        Clave manual: <code data-testid="two-factor-secret" className="rounded bg-surface px-1.5 py-0.5 font-mono">{qr.secret}</code>
                     </p>
                     <FormField label="Código de 6 dígitos">
                         <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} />
@@ -125,7 +125,7 @@ export function TwoFactorSettings({ enabled }: { enabled: boolean }) {
             {step === 'codes' && (
                 <div className="space-y-3">
                     <Alert>Guarda estos códigos de recuperación en un lugar seguro. Cada uno sirve una vez si pierdes el teléfono.</Alert>
-                    <ul className="grid grid-cols-2 gap-2 rounded-lg bg-silver-100 p-4 font-mono text-sm" data-testid="recovery-codes">
+                    <ul className="grid grid-cols-2 gap-2 rounded-lg bg-surface p-4 font-mono text-sm" data-testid="recovery-codes">
                         {codes.map((c) => (
                             <li key={c}>{c}</li>
                         ))}

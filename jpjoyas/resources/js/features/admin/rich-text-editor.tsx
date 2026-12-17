@@ -32,7 +32,7 @@ export function RichTextEditor({ value, onChange, placeholder, allowImages = fal
         content: value,
         editorProps: {
             attributes: {
-                class: 'tiptap prose max-w-none px-4 py-3',
+                class: 'tiptap prose prose-invert max-w-none px-4 py-3',
                 'aria-label': label,
                 'data-placeholder': placeholder ?? '',
             },
@@ -81,8 +81,8 @@ export function RichTextEditor({ value, onChange, placeholder, allowImages = fal
     if (!editor) return null;
 
     return (
-        <div className="overflow-hidden rounded-lg border border-silver-300 bg-white">
-            <div role="toolbar" aria-label={`Formato de ${label}`} className="flex flex-wrap gap-1 border-b border-silver-200 bg-silver-50 p-1.5">
+        <div className="overflow-hidden rounded-lg border border-line bg-surface">
+            <div role="toolbar" aria-label={`Formato de ${label}`} className="flex flex-wrap gap-1 border-b border-line bg-surface p-1.5">
                 <ToolButton label="Negrita" active={state?.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
                     <Bold />
                 </ToolButton>
@@ -125,7 +125,7 @@ export function RichTextEditor({ value, onChange, placeholder, allowImages = fal
                         />
                     </>
                 )}
-                <span className="mx-1 w-px bg-silver-200" aria-hidden />
+                <span className="mx-1 w-px bg-surface-2" aria-hidden />
                 <ToolButton label="Deshacer" onClick={() => editor.chain().focus().undo().run()}>
                     <Undo2 />
                 </ToolButton>
@@ -148,7 +148,7 @@ function ToolButton({ label, active, onClick, disabled, children }: { label: str
             aria-pressed={active}
             disabled={disabled}
             onClick={onClick}
-            className={cn('rounded-md p-2 text-silver-800 hover:bg-silver-200 disabled:opacity-50 [&_svg]:size-4', active && 'bg-silver-200 text-ink')}
+            className={cn('rounded-md p-2 text-text hover:bg-surface-2 disabled:opacity-50 [&_svg]:size-4', active && 'bg-surface-2 text-text')}
         >
             {children}
         </button>

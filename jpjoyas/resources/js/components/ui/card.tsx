@@ -4,13 +4,13 @@ import { cn } from '@/lib/utils';
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
     return (
         <div
-            className={cn('rounded-(--radius-card) border border-silver-400/60 bg-silver-200 p-6 shadow-(--shadow-card)', className)}
+            className={cn('rounded-card border border-line bg-surface p-6 shadow-card', className)}
             {...props}
         />
     );
 }
 
-/** Contenedor translúcido principal de cada página (mantiene la estética del sitio). */
+/** Contenedor principal de cada página: grafito casi opaco con textura cepillada (sin desenfoque, design-system §7). */
 export function Surface({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-    return <div className={cn('rounded-2xl bg-silver-300/75 p-5 backdrop-blur sm:p-8', className)} {...props} />;
+    return <div className={cn('brushed rounded-card border border-line bg-surface/90 p-5 shadow-card sm:p-8', className)} {...props} />;
 }
