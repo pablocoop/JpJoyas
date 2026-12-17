@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan de implementación v3 — JpJoyas según el mockup final</title>
+<style>
+:root {
+  --bg: #fbfaf8; --surface: #ffffff; --ink: #1d1b19; --muted: #6b655e; --line: #e7e2db;
+  --accent: #7a5c2e; --accent-soft: #f4ede2; --code-bg: #f3f0eb;
+  --crit: #b42318; --crit-bg: #fde8e6; --high: #b54708; --high-bg: #fef0e1;
+  --maxw: 980px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151412; --surface: #1d1b19; --ink: #ece8e2; --muted: #a39b91; --line: #34302b;
+    --accent: #d6b37a; --accent-soft: #2a241b; --code-bg: #24211d;
+    --crit: #ff8a7a; --crit-bg: #3a1b17; --high: #ffb46b; --high-bg: #3a2614;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); text-underline-offset: 2px; }
+code { font: 0.88em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--code-bg);
+  padding: 0.1em 0.35em; border-radius: 4px; }
+pre { background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: 0.85em; }
+.layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; max-width: 1320px; margin: 0 auto; padding: 0 24px; }
+nav.toc { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 32px 0; font-size: 0.86rem; }
+nav.toc .label { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+nav.toc summary { cursor: pointer; list-style: none; }
+nav.toc summary::-webkit-details-marker { display: none; }
+@media (max-width: 900px) { nav.toc summary::after { content: " ▾"; } }
+nav.toc ul { list-style: none; margin: 0; padding: 0; }
+nav.toc ul ul { padding-left: 12px; border-left: 1px solid var(--line); margin: 2px 0 6px 4px; }
+nav.toc li a { display: block; padding: 3px 0; color: var(--muted); text-decoration: none; }
+nav.toc li a:hover { color: var(--ink); }
+main { max-width: var(--maxw); padding: 40px 0 96px; }
+header.doc { border-bottom: 1px solid var(--line); padding-bottom: 24px; margin-bottom: 8px; }
+header.doc .eyebrow { color: var(--accent); font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; }
+header.doc h1 { font-size: 2.1rem; line-height: 1.2; margin: 8px 0 18px; letter-spacing: -0.01em; }
+dl.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 24px; margin: 0; }
+dl.meta dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+dl.meta dd { margin: 2px 0 0; font-size: 0.92rem; }
+h2 { font-size: 1.45rem; margin: 56px 0 14px; padding-top: 8px; letter-spacing: -0.005em; }
+h3 { font-size: 1.12rem; margin: 32px 0 10px; }
+h2 + p, h3 + p { margin-top: 0; }
+ul, ol { padding-left: 1.3em; }
+li { margin: 4px 0; }
+.table-wrap { overflow-x: auto; margin: 16px 0 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+th { background: var(--accent-soft); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: none; }
+figure.diagram { margin: 18px 0 24px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; }
+pre.mermaid { background: none; margin: 0; text-align: center; font-size: 0.85rem; }
+.sev { display: inline-block; font-size: 0.78rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; }
+.sev-crit { color: var(--crit); background: var(--crit-bg); }
+.sev-high { color: var(--high); background: var(--high-bg); }
+#1-resumen-ejecutivo + ul, #1-resumen + ul { background: var(--accent-soft); border-radius: 10px; padding: 16px 20px 16px 36px; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 16px; }
+  nav.toc { position: static; max-height: none; border-bottom: 1px solid var(--line); padding: 20px 0; }
+  main { padding-top: 24px; }
+  header.doc h1 { font-size: 1.6rem; overflow-wrap: anywhere; } main { min-width: 0; }
+}
+@media print {
+  nav.toc { display: none; } .layout { display: block; } main { max-width: none; }
+  h2 { break-after: avoid; } .table-wrap, figure.diagram { break-inside: avoid; }
+}
+dl.meta > div { min-width: 0; }
+dl.meta dd code { overflow-wrap: anywhere; }
+.table-wrap td:nth-child(2) { min-width: 16rem; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Índice">
+<details id="toc-details"><summary class="label">Índice</summary>
+<div class="toc">
+<ul>
+<li><a href="#1-resumen">1. Resumen</a>
+</li>
+<li><a href="#2-evaluación-de-los-planes-anteriores-frente-al-mockup">2. Evaluación de los planes anteriores frente al mockup</a>
+<ul>
+<li><a href="#21-qué-se-mantiene">2.1 Qué se mantiene</a>
+</li>
+<li><a href="#22-qué-cambia">2.2 Qué cambia</a>
+</li>
+<li><a href="#23-qué-queda-fuera-de-esta-etapa">2.3 Qué queda fuera de esta etapa</a>
+</li>
+<li><a href="#24-diferencias-entre-el-mockup-y-los-datos-del-negocio">2.4 Diferencias entre el mockup y los datos del negocio</a>
+</li>
+</ul>
+</li>
+<li><a href="#3-inventario-del-mockup-secciones-e-interacciones">3. Inventario del mockup: secciones e interacciones</a>
+</li>
+<li><a href="#4-arquitectura-del-frontend">4. Arquitectura del frontend</a>
+<ul>
+<li><a href="#41-principios">4.1 Principios</a>
+</li>
+<li><a href="#42-patrones-heredados-de-tiendadcc">4.2 Patrones heredados de TiendaDCC</a>
+</li>
+<li><a href="#43-patrones-propuestos">4.3 Patrones propuestos</a>
+</li>
+<li><a href="#44-estructura">4.4 Estructura</a>
+</li>
+<li><a href="#45-rutas">4.5 Rutas</a>
+</li>
+<li><a href="#46-dependencias">4.6 Dependencias</a>
+</li>
+<li><a href="#47-datos-de-ejemplo-y-contrato">4.7 Datos de ejemplo y contrato</a>
+</li>
+<li><a href="#48-usuario-objetivo-y-presupuesto-de-rendimiento">4.8 Usuario objetivo y presupuesto de rendimiento</a>
+</li>
+</ul>
+</li>
+<li><a href="#5-plan-por-slices">5. Plan por slices</a>
+<ul>
+<li><a href="#50-resumen">5.0 Resumen</a>
+</li>
+<li><a href="#slice-2-página-principal">Slice 2 — Página principal</a>
+</li>
+<li><a href="#slice-3-hud-barras-y-ui-de-la-página-principal">Slice 3 — HUD, barras y UI de la página principal</a>
+</li>
+<li><a href="#slice-4-datos">Slice 4 — Datos</a>
+</li>
+<li><a href="#slice-5-mi-historia">Slice 5 — Mi historia</a>
+</li>
+<li><a href="#slice-6-elegir-tu-joya-solo-frontend">Slice 6 — Elegir tu joya (solo frontend)</a>
+</li>
+<li><a href="#slice-7-vitrina-solo-frontend">Slice 7 — Vitrina (solo frontend)</a>
+</li>
+<li><a href="#slice-8-modelos">Slice 8 — Modelos</a>
+</li>
+<li><a href="#slice-9-endpoints">Slice 9 — Endpoints</a>
+</li>
+<li><a href="#slice-10-backend">Slice 10 — Backend</a>
+</li>
+<li><a href="#slice-11-dashboard-de-administración">Slice 11 — Dashboard de administración</a>
+</li>
+<li><a href="#slice-12-detalles-del-frontend">Slice 12 — Detalles del frontend</a>
+</li>
+<li><a href="#slice-13-despliegue-final">Slice 13 — Despliegue final</a>
+</li>
+<li><a href="#slice-14-documentación">Slice 14 — Documentación</a>
+</li>
+</ul>
+</li>
+<li><a href="#6-casos-de-uso-para-validación-con-playwright">6. Casos de uso para validación con Playwright</a>
+</li>
+<li><a href="#7-cambios-al-modelo-de-datos">7. Cambios al modelo de datos</a>
+</li>
+<li><a href="#8-pendientes-del-negocio-y-mejoras-propuestas">8. Pendientes del negocio y mejoras propuestas</a>
+<ul>
+<li><a href="#81-pendientes">8.1 Pendientes</a>
+</li>
+<li><a href="#82-mejoras-propuestas-fuera-de-esta-etapa">8.2 Mejoras propuestas (fuera de esta etapa)</a>
+</li>
+</ul>
+</li>
+<li><a href="#9-riesgos">9. Riesgos</a>
+</li>
+</ul>
+</div>
+</details>
+</nav>
+<main>
+<header class="doc">
+<div class="eyebrow">docs · Plan de implementación v3</div>
+<h1>Plan de implementación v3 — JpJoyas según el mockup final</h1>
+<dl class="meta"><div><dt><strong>Proyecto</strong></dt><dd>JpJoyas remake (rama <code>jpjoyas-react-remake</code>)</dd></div><div><dt><strong>Documento</strong></dt><dd>Plan de implementación v3: del sitio actual al diseño del mockup final</dd></div><div><dt><strong>Versión</strong></dt><dd>3.3 · 17 de diciembre de 2026 (usuario objetivo con teléfono básico, imágenes en vez de arte SVG y mockup prop14; 3.2: método de slices verticales; 3.1: decisiones sobre tipos, tono, grabado, etiquetas y WhatsApp)</dd></div><div><dt><strong>Diseño de referencia</strong></dt><dd><code>docs/mockup_final.html</code> (prop14: Ronda 4 · Propuesta 1 · «Vitrina con recorrido», refinada según este plan en <code>docs/refinamiento_mockup_final.md</code>)</dd></div><div><dt><strong>Base</strong></dt><dd><code>docs/plan_arch_inicial_remake.md</code> (v2) · <code>docs/arch/jpjoyas-remake-plan.md</code> (Opción B) · <code>docs/bitacora_slice1.md</code> · base de TiendaDCC (<code>Proyecto-webs-reactivas</code>)</dd></div><div><dt><strong>Método y documentos</strong></dt><dd><code>docs/constitution.md</code> (slices verticales) · <code>docs/design-system.md</code> · cada slice en <code>slices/sliceN-nombre/</code> con <code>sliceN.md</code> (spec) y <code>bitacora_sliceN.md</code> (ejecución)</dd></div><div><dt><strong>Estado</strong></dt><dd>Propuesta</dd></div></dl>
+</header>
+<p>Secciones:</p>
+<ol>
+<li>Resumen</li>
+<li>Evaluación de los planes anteriores frente al mockup</li>
+<li>Inventario del mockup: secciones e interacciones</li>
+<li>Arquitectura del frontend</li>
+<li>Plan por slices</li>
+<li>Casos de uso para validación con Playwright</li>
+<li>Cambios al modelo de datos</li>
+<li>Pendientes del negocio y mejoras propuestas</li>
+<li>Riesgos</li>
+</ol>
+<hr />
+<h2 id="1-resumen">1. Resumen</h2>
+<p><strong>El mockup final cambia la forma del sitio, no su base técnica.</strong> El sitio pasa de varias páginas (inicio, blog, quién soy) a <strong>una sola página de recorrido</strong>: una gema facetada a pantalla completa funciona como menú. Al girarla se elige uno de cuatro capítulos (Vitrina, Elegir mi joya, Datos y Mi historia). Al bajar, la gema vuela a la esquina de la barra superior y desde ahí controla el recorrido.</p>
+<ul>
+<li><strong>Se mantiene</strong> lo construido en el slice 1: Laravel 13 como API, React 19 con React Router 8, TanStack Query, Zustand, Sanctum + Fortify con 2FA para el admin, el dashboard, la auditoría y el despliegue automático en cPanel (<code>react.jpjoyas.cl</code>, S1-D19).</li>
+<li><strong>Cambia el orden de trabajo.</strong> Los planes anteriores construían primero el inventario y después el catálogo. Ahora se construye <strong>primero todo el frontend</strong>, con datos de ejemplo detrás de un contrato (esquemas Zod), y después los modelos, los endpoints y el backend que lo alimentan. Así el negocio puede revisar el sitio completo en el teléfono antes de cargar ≈3.000 joyas.</li>
+<li><strong>Orden de los slices:</strong> 2 · Página principal → 3 · HUD, barras y UI → 4 · Datos → 5 · Mi historia → 6 · Elegir tu joya → 7 · Vitrina → 8 · Modelos → 9 · Endpoints → 10 · Backend → 11 · Dashboard de administración → 12 · Detalles del frontend → 13 · Despliegue final → 14 · Documentación.</li>
+<li><strong>Usuario objetivo: teléfono básico.</strong> La mayoría de los clientes de Villarrica usa, como mucho, un Redmi Note 8. Cada slice respeta un presupuesto de recursos y se mide en un equipo real de esa gama (§4.8).</li>
+<li><strong>El mockup es una idea, no la lista de requisitos.</strong> Lo que no es parte del negocio se deja fuera: no hay tipo «Dijes» (un dije es un colgante), no hay tonos ni filtro por tono, y el grabado queda como mejora propuesta (§2.4 y §8).</li>
+<li><strong>Los slices 2 y 3 están detallados paso a paso</strong> (sección 5, <code>slices/slice2-pagina-principal/</code> y <code>slices/slice3-hud-barras-ui/</code>): al terminarlos, la página principal y toda su interfaz (gema, barra, menú, Mi lista, buscador, vista rápida) funcionan con datos de ejemplo.</li>
+<li><strong>Patrones:</strong> se heredan de TiendaDCC la especificación antes que el código, la lógica separada de la interfaz, los repositorios con fuentes intercambiables, los stores de Zustand con lógica pura y persistencia validada, el panel lateral accesible y los tokens de diseño y de movimiento. Se proponen además una gema <em>headless</em>, un controlador de desplazamiento sin renders por fotograma, un reductor puro del recorrido, un registro de secciones y rutas modales para la vista rápida (sección 4).</li>
+</ul>
+<blockquote>
+<p>Este documento <strong>reemplaza</strong> los slices 2 a 4 de <code>plan_arch_inicial_remake.md</code> (inventario, catálogo y contenido). El modelo de inventario de ese plan (§5) sigue vigente con los ajustes de la sección 7 de este documento.</p>
+</blockquote>
+<figure class="diagram"><pre class="mermaid">flowchart TB
+  S1[&quot;Slice 1 ✅&lt;br/&gt;React en Laravel&quot;] --&gt; F
+  subgraph F[&quot;Frontend con datos de ejemplo&quot;]
+    direction LR
+    S2[&quot;2 · Página principal&quot;] --&gt; S3[&quot;3 · HUD, barras y UI&quot;] --&gt; S4[&quot;4 · Datos&quot;] --&gt; S5[&quot;5 · Mi historia&quot;] --&gt; S6[&quot;6 · Elegir tu joya&quot;] --&gt; S7[&quot;7 · Vitrina&quot;]
+  end
+  F --&gt; B
+  subgraph B[&quot;Datos reales y administración&quot;]
+    direction LR
+    S8[&quot;8 · Modelos&quot;] --&gt; S9[&quot;9 · Endpoints&quot;] --&gt; S10[&quot;10 · Backend&quot;] --&gt; S11[&quot;11 · Dashboard&quot;]
+  end
+  B --&gt; C
+  subgraph C[&quot;Cierre&quot;]
+    direction LR
+    S12[&quot;12 · Detalles del frontend&quot;] --&gt; S13[&quot;13 · Despliegue final&quot;] --&gt; S14[&quot;14 · Documentación&quot;]
+  end
+</pre></figure>
+<hr />
+<h2 id="2-evaluación-de-los-planes-anteriores-frente-al-mockup">2. Evaluación de los planes anteriores frente al mockup</h2>
+<h3 id="21-qué-se-mantiene">2.1 Qué se mantiene</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tema</th>
+<th>Decisión vigente</th>
+<th>Fuente</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arquitectura</td>
+<td>Un solo proyecto Laravel con React en <code>resources/js</code>; Laravel como API (<code>/api/*</code>) y contenedor de la SPA</td>
+<td>Plan v2 §3.0</td>
+</tr>
+<tr>
+<td>Hosting</td>
+<td>cPanel sin Node ni terminal, 1 GB de cuota, MySQL 5.7, PHP 8.3, cron con 120 s de CPU</td>
+<td>Plan v2 §1.2</td>
+</tr>
+<tr>
+<td>Despliegue</td>
+<td>Rama de artefactos + cron <code>actualizar.sh</code>; primero en <code>react.jpjoyas.cl</code> con base propia</td>
+<td>Bitácora 1, S1-D15 y S1-D19</td>
+</tr>
+<tr>
+<td>Autenticación</td>
+<td>Sanctum (cookies) + Fortify sin vistas; 2FA obligatoria para el admin</td>
+<td>DD-08, slice 1.4</td>
+</tr>
+<tr>
+<td>Estado</td>
+<td>Datos del servidor en TanStack Query; Zustand solo para estado de interfaz</td>
+<td>DD-20</td>
+</tr>
+<tr>
+<td>Formularios</td>
+<td>react-hook-form + Zod; errores 422 en el mismo campo</td>
+<td>DD-22</td>
+</tr>
+<tr>
+<td>Seguridad</td>
+<td>CSP con <em>nonce</em>, HSTS, HTML saneado en el servidor</td>
+<td>Slice 1.7</td>
+</tr>
+<tr>
+<td>Inventario</td>
+<td>Códigos <code>PUL460</code> por tipo (1–999), variantes con SKU, características configurables, movimientos de stock, lotes</td>
+<td>Plan v2 §5</td>
+</tr>
+<tr>
+<td>Fotos</td>
+<td>Fuera del hosting (S3 compatible) o ampliación de cuota: decisión en el slice de backend</td>
+<td>Plan v2 §5.6</td>
+</tr>
+<tr>
+<td>Pruebas</td>
+<td>PHPUnit, Vitest y Playwright (escritorio, Pixel 7, iPhone 14) con axe; <code>@smoke</code> de solo lectura</td>
+<td>DD-28 a DD-32</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-qué-cambia">2.2 Qué cambia</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tema</th>
+<th>Antes (plan v2)</th>
+<th>Ahora (mockup final)</th>
+<th>Por qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forma del sitio</td>
+<td>Páginas separadas: inicio, catálogo, ficha, blog, quién soy</td>
+<td><strong>Una página de recorrido</strong> con portada (gema) y cuatro capítulos; la ficha se abre como <strong>vista rápida</strong> encima</td>
+<td>Es la propuesta elegida en la ronda 4, pensada primero para el teléfono</td>
+</tr>
+<tr>
+<td>Orden de trabajo</td>
+<td>Inventario (slice 2) → catálogo (3) → contenido (4)</td>
+<td><strong>Frontend completo primero</strong> con datos de ejemplo; modelos, endpoints y backend después</td>
+<td>Validar la experiencia con el negocio antes de invertir en la carga de datos</td>
+</tr>
+<tr>
+<td>Navegación</td>
+<td>Menú superior con enlaces</td>
+<td>La gema es el menú y el carrusel; barra con flechas, nombre de la sección, puntos, lista de secciones y progreso</td>
+<td>Diseño del mockup</td>
+</tr>
+<tr>
+<td>Descubrimiento</td>
+<td><em>Deck</em> de tarjetas para deslizar (fase 4)</td>
+<td><strong>Elegir mi joya</strong>: cuatro pasos con una joya que se arma en vivo</td>
+<td>El deck desaparece del mockup; el buscador guiado lo reemplaza</td>
+</tr>
+<tr>
+<td>Catálogo</td>
+<td>Listado con panel de facetas y filtros por característica</td>
+<td><strong>Vitrina</strong>: fichas por tipo (Todas + 6), orden por precio y grilla; las facetas completas quedan para más adelante</td>
+<td>La vitrina del mockup es más simple; el modelo de características se conserva para crecer</td>
+</tr>
+<tr>
+<td>Blog</td>
+<td>Lista y detalle en páginas aparte</td>
+<td><strong>Datos</strong>: los artículos se leen dentro del capítulo, con joyas relacionadas y «Sigue leyendo»</td>
+<td>Diseño del mockup; <code>/blog/{slug}</code> se mantiene para enlaces directos y vistas previas</td>
+</tr>
+<tr>
+<td>Quién soy</td>
+<td>Texto editable en el inicio</td>
+<td><strong>Mi historia</strong>: línea de tiempo de 4 hitos, «Quién soy» con firma y cuatro servicios</td>
+<td>Diseño del mockup</td>
+</tr>
+<tr>
+<td>Cierre de la compra</td>
+<td>Carrito con Webpay (etapa siguiente) y WhatsApp con el código</td>
+<td><strong>Mi lista</strong> (favoritos) con total y «Enviar mi lista por WhatsApp»</td>
+<td>El mockup no tiene carrito; WhatsApp es el canal real de venta hoy</td>
+</tr>
+<tr>
+<td>Cuenta</td>
+<td>Perfil con datos básicos y 2FA</td>
+<td>Menú ☰ con cuenta, <strong>perfil ampliado</strong> (teléfono, comuna, talla de anillo, avisos por WhatsApp), Mi lista y cierre de sesión</td>
+<td>Diseño del mockup</td>
+</tr>
+<tr>
+<td>Diseño</td>
+<td>Dragonwick para títulos, letra del sistema, superficies plateadas translúcidas sobre foto (DD-25)</td>
+<td><strong>Plata cepillada</strong>: fondo grafito, secciones de plata pulida alternadas, Gilda Display (títulos), Urbanist (texto) y Dragonwick solo para la firma</td>
+<td>Diseño del mockup</td>
+</tr>
+<tr>
+<td>Imágenes de joyas</td>
+<td>Fotos obligatorias desde el inicio</td>
+<td><strong>Cada joya tiene su imagen</strong>, también en los datos de ejemplo; el arte SVG de joyas queda solo en el mockup. SVG solo para el brillante y los íconos</td>
+<td>Decisión del 17-12-2026 (S2-D28): el sitio real mostrará fotos</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td>El del slice 1 (contenido, publicaciones, actividad) crece con módulos nuevos</td>
+<td><strong>Se rehace con base en el panel de TiendaDCC</strong> (spec 013): resumen con indicadores, tabla de joyas con filtros en la URL e interruptores «Más pedido» y «Nuevo», contenido y usuarios (slice 11)</td>
+<td>El administrador marca las etiquetas de las joyas; el panel de TiendaDCC ya resolvió ese flujo y está probado</td>
+</tr>
+<tr>
+<td>Entorno de prueba</td>
+<td><code>beta.jpjoyas.cl</code></td>
+<td><code>react.jpjoyas.cl</code> (ya creado)</td>
+<td>S1-D19</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="23-qué-queda-fuera-de-esta-etapa">2.3 Qué queda fuera de esta etapa</h3>
+<p>Integración con Instagram, tablero con GA4, carrito con Webpay Plus, promociones, reseñas, quiz de regalos y bloques editables genéricos con versiones. El modelo de datos los sigue contemplando (plan v2 §5.7), pero ningún slice de este plan los implementa.</p>
+<h3 id="24-diferencias-entre-el-mockup-y-los-datos-del-negocio">2.4 Diferencias entre el mockup y los datos del negocio</h3>
+<p>El mockup es una idea de diseño y no contiene todas las decisiones finales. Las diferencias con el negocio quedan resueltas así (16-12-2026); las que siguen abiertas están en §8. Los slices de frontend no dependen de las abiertas: tipos y modelos llegan como datos, no están escritos en los componentes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Mockup</th>
+<th>Decisión</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-1</td>
+<td>6 tipos, entre ellos <strong>Dijes</strong></td>
+<td><strong>No existe el tipo Dijes</strong>: un dije se considera un colgante. Los tipos son los 6 confirmados: <code>PUL</code> pulseras, <code>ARO</code> aros, <code>ANI</code> anillos, <code>COL</code> colgantes, <code>CAD</code> cadenas y <code>PHR</code> pulseras de hilo rojo. En los datos de ejemplo, las joyas «Dije …» del mockup pasan a <code>COL</code> y se agregan algunas <code>PHR</code> (el mockup no las trae); el arte de <code>PHR</code> se diseña nuevo con el estilo del mockup. La vitrina queda con Todas + 6 fichas</td>
+<td>✅ Resuelto</td>
+</tr>
+<tr>
+<td>D-2</td>
+<td>4 tonos (Plata 925, Plata 950, Baño de oro, Plata oxidada): filtro, paso de Elegir y «Ver en otro tono»</td>
+<td><strong>El tono no es parte del negocio</strong> y se retira de toda la interfaz: no hay filtro por tono, ni paso de tono en Elegir, ni cambio de tono en la ficha.</td>
+<td>✅ Resuelto</td>
+</tr>
+<tr>
+<td>D-3</td>
+<td>«Se fabrica a pedido en 5 a 7 días» al cambiar el tono</td>
+<td>Se retira junto con el tono. <strong>Variantes de modelo:</strong> podrían existir, pero no hay lógica de negocio confirmada. Se consulta con el cliente antes del slice 8 (§8)</td>
+<td>🟨 Consultar</td>
+</tr>
+<tr>
+<td>D-4</td>
+<td>Paso «Elige el modelo» con modelos por tipo</td>
+<td>Característica <code>modelo</code> (select) por tipo, con sus opciones. Falta la lista real de modelos de cada tipo</td>
+<td>🟨 Pendiente</td>
+</tr>
+<tr>
+<td>D-5</td>
+<td>Etiquetas «Más pedido» y «Nuevo»</td>
+<td><strong>Las marca el administrador</strong> en el nuevo dashboard (slice 11), con interruptores como el «Destacado» de TiendaDCC. Campo <code>highlight</code> (<code>best_seller</code>, <code>new</code> o nulo)</td>
+<td>✅ Resuelto</td>
+</tr>
+<tr>
+<td>D-6</td>
+<td>Etiqueta «Grabable» y grabado de hasta 12 letras en la vista previa</td>
+<td><strong>Descartado por ahora</strong>; queda como mejora propuesta (§8.2)</td>
+<td>✅ Resuelto</td>
+</tr>
+<tr>
+<td>D-7</td>
+<td>Perfil con teléfono, comuna, talla de anillo y avisos por WhatsApp</td>
+<td>Nuevas columnas opcionales en <code>users</code> (sección 7); confirmar uso y aviso de privacidad</td>
+<td>🟨 Pendiente</td>
+</tr>
+<tr>
+<td>D-8</td>
+<td>Encabezado de Vitrina: «Filtra por tipo y tono»</td>
+<td>Sin fila de tonos (D-2). El encabezado pasa a «Filtra por tipo, ordena por precio y toca cualquier joya para verla de cerca»</td>
+<td>✅ Resuelto</td>
+</tr>
+<tr>
+<td>D-9</td>
+<td>Texto «Presentación» definido pero no visible</td>
+<td><code>info_contents.descripcion</code> editable. Decidir si va como bajada de la portada en escritorio o en «Mi historia»</td>
+<td>🟨 Pendiente</td>
+</tr>
+<tr>
+<td>D-10</td>
+<td>Conteos fijos («28 joyas · 6 categorías», «4 artículos»)</td>
+<td>Se calculan desde los datos</td>
+<td>✅ Resuelto</td>
+</tr>
+<tr>
+<td>D-11</td>
+<td>Panel «Notas de la propuesta»</td>
+<td>Solo del mockup: no se implementa</td>
+<td>✅ Resuelto</td>
+</tr>
+<tr>
+<td>D-12</td>
+<td>Botones de WhatsApp</td>
+<td>El enlace actual (<code>wa.me/message/RCSEZTH4EZGMA1</code>) no admite mensaje prellenado. <strong>Se aborda al llegar a los sub-slices 3.8 y 3.10</strong>; hasta entonces, los botones abren ese enlace sin mensaje</td>
+<td>🟨 Al implementar</td>
+</tr>
+<tr>
+<td>D-13</td>
+<td>Elegir mi joya «en cuatro pasos»</td>
+<td>Sin el paso de tono quedan <strong>tres pasos</strong>: qué buscas, modelo y presupuesto. Un cuarto paso basado en una característica confirmada (por ejemplo «Para quién» u «Ocasión», plan v2 §5.4) se consulta con el cliente</td>
+<td>🟨 Consultar</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="3-inventario-del-mockup-secciones-e-interacciones">3. Inventario del mockup: secciones e interacciones</h2>
+<p>Cada elemento tiene un identificador <code>UI-xx</code> que se usa en los slices, en la bitácora y en las pruebas.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Elemento</th>
+<th>Comportamiento</th>
+<th>Slice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UI-01</td>
+<td>Barra superior</td>
+<td>Logo y nombre, buscador, botón de WhatsApp, botón ☰ con iniciales y contador de Mi lista. Pegada arriba, translúcida</td>
+<td>2 (estática), 3 (completa)</td>
+</tr>
+<tr>
+<td>UI-02</td>
+<td>Portada</td>
+<td>Brillante centrado que ocupa la pantalla (tamaño según el alto disponible), con las 4 secciones alrededor y un botón «Entrar a la vitrina» con flecha que rebota</td>
+<td>2</td>
+</tr>
+<tr>
+<td>UI-03</td>
+<td>Gema giratoria</td>
+<td>Clic en una opción la gira; arrastre con mouse (sigue el ángulo) o con el dedo (deslizamiento lateral como una rueda); teclado (← → ↑ ↓, Inicio, Fin, Enter); vibración breve al cambiar; vista previa mientras se arrastra</td>
+<td>2</td>
+</tr>
+<tr>
+<td>UI-04</td>
+<td>Lupa</td>
+<td>Lupa de joyero sobre la opción activa con aumento real de las facetas, número «01 / 04», ícono, nombre y llamada a la acción</td>
+<td>2</td>
+</tr>
+<tr>
+<td>UI-05</td>
+<td>Acople de la gema</td>
+<td>Al bajar, la gema se encoge, gira 90°, vuela a la esquina superior izquierda y se asienta con un vaivén; oculta etiquetas</td>
+<td>3</td>
+</tr>
+<tr>
+<td>UI-06</td>
+<td>Tira de secciones</td>
+<td>Flechas ‹ ›, nombre (largo o corto según el ancho), cuatro puntos, ▾; pestañas y botón «Inicio» en escritorio; barra de progreso bajo la barra</td>
+<td>3</td>
+</tr>
+<tr>
+<td>UI-07</td>
+<td>Lista de secciones</td>
+<td>Al tocar el nombre: «Inicio» y las cuatro secciones con ícono, resumen y «Estás aquí»</td>
+<td>3</td>
+</tr>
+<tr>
+<td>UI-08</td>
+<td>Aviso</td>
+<td>La primera vez que la gema se acopla: «Toca aquí para ver todas las secciones», con ×; se cierra solo a los 4 s</td>
+<td>3</td>
+</tr>
+<tr>
+<td>UI-09</td>
+<td>Carrusel de capítulos</td>
+<td>La sección elegida queda primera y las demás siguen en el orden de la gema; al cambiar desde la barra, el contenido se desliza a un lado</td>
+<td>2 (orden), 3 (animación)</td>
+</tr>
+<tr>
+<td>UI-10</td>
+<td>Gema que sigue el recorrido</td>
+<td>Mientras se baja, la gema gira de un capítulo al siguiente y la tira cambia de nombre</td>
+<td>3</td>
+</tr>
+<tr>
+<td>UI-11</td>
+<td>Capítulo</td>
+<td>Número 01–04 en metal, título y bajada; superficies plata y grafito alternadas; aparición suave; botón «Sigue: X» al final</td>
+<td>2</td>
+</tr>
+<tr>
+<td>UI-12</td>
+<td>Fin del recorrido</td>
+<td>Gema girando, «Ya viste las cuatro secciones», orden recorrido, «Volver al inicio» y accesos para recorrer de nuevo desde cualquier sección</td>
+<td>2</td>
+</tr>
+<tr>
+<td>UI-13</td>
+<td>Pie</td>
+<td>Logo y redes (WhatsApp, Instagram, Facebook)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>UI-14</td>
+<td>Menú de la cuenta</td>
+<td>Panel con cuenta o «Ingresar», Volver al inicio, Mi perfil, Mi lista (contador), WhatsApp y Cerrar sesión</td>
+<td>3</td>
+</tr>
+<tr>
+<td>UI-15</td>
+<td>Mi perfil</td>
+<td>Diálogo con nombre, correo, teléfono, comuna, talla de anillo y avisos por WhatsApp</td>
+<td>3 (interfaz), 10 (datos nuevos)</td>
+</tr>
+<tr>
+<td>UI-16</td>
+<td>Mi lista</td>
+<td>Panel lateral con las joyas guardadas, quitar, total y «Enviar mi lista por WhatsApp»</td>
+<td>3</td>
+</tr>
+<tr>
+<td>UI-17</td>
+<td>Aviso breve (<em>toast</em>)</td>
+<td>«♥ … en tu lista», «Quitada de tu lista», «Perfil guardado»</td>
+<td>3</td>
+</tr>
+<tr>
+<td>UI-29</td>
+<td>Dashboard de administración</td>
+<td>Resumen, tabla de joyas con interruptores «Más pedido» y «Nuevo», ficha de joya, automatizaciones, contenido y usuarios (no está en el mockup; base: panel de TiendaDCC)</td>
+<td>11</td>
+</tr>
+<tr>
+<td>UI-18</td>
+<td>Buscador</td>
+<td>Resultados mientras se escribe (sin tildes ni mayúsculas), hasta 6, mensaje si no hay; abre la vista rápida</td>
+<td>3</td>
+</tr>
+<tr>
+<td>UI-19</td>
+<td>Vista rápida</td>
+<td>Ficha en diálogo: imagen, tipo y modelo, nombre, precio, descripción, guardar, consultar por WhatsApp, piezas hermanas (sin cambio de tono, D-2)</td>
+<td>3</td>
+</tr>
+<tr>
+<td>UI-20</td>
+<td>Tarjeta de joya</td>
+<td>Imagen, etiqueta («Más pedido» o «Nuevo»), nombre, tipo y modelo, precio y corazón; tocar la imagen o el nombre abre la vista rápida</td>
+<td>3</td>
+</tr>
+<tr>
+<td>UI-21</td>
+<td>Redes de la vitrina</td>
+<td>«Vitrina también en» con WhatsApp, Instagram y Facebook bajo el título de Vitrina</td>
+<td>7</td>
+</tr>
+<tr>
+<td>UI-22</td>
+<td>Datos</td>
+<td>Tarjetas de artículos; lector dentro del capítulo con «← Todos los datos», joyas relacionadas y «Sigue leyendo»</td>
+<td>4</td>
+</tr>
+<tr>
+<td>UI-23</td>
+<td>Mi historia</td>
+<td>Línea de tiempo de 4 hitos seleccionable; «Quién soy» con cita y firma; cuatro servicios</td>
+<td>5</td>
+</tr>
+<tr>
+<td>UI-24</td>
+<td>Elegir mi joya</td>
+<td>Vista previa que se arma (tipo y modelo), 3 pasos (qué buscas, modelo, presupuesto; D-13), resultados con conteo, «Ver las N en la vitrina», estado vacío con «Quitar el modelo», «Empezar de nuevo»</td>
+<td>6</td>
+</tr>
+<tr>
+<td>UI-25</td>
+<td>Vitrina</td>
+<td>Fichas de tipo con conteo (4 + 3 en el teléfono, 7 en escritorio), orden (destacadas, menor y mayor precio), conteo de resultados, grilla y estado vacío</td>
+<td>7</td>
+</tr>
+<tr>
+<td>UI-26</td>
+<td>Imágenes y brillante</td>
+<td>Cada joya con su imagen (tamaño reservado, carga diferida); el brillante facetado, con luz desde arriba a la izquierda, es el único SVG de joyería</td>
+<td>2</td>
+</tr>
+<tr>
+<td>UI-27</td>
+<td>Teclado y movimiento</td>
+<td>← → cambian de sección fuera de los campos; todo respeta <code>prefers-reduced-motion</code></td>
+<td>2 y 3</td>
+</tr>
+<tr>
+<td>UI-28</td>
+<td>Enlaces directos</td>
+<td><code>#vitrina</code>, <code>#elegir</code>, <code>#datos</code>, <code>#historia</code> abren el sitio con esa sección elegida</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="4-arquitectura-del-frontend">4. Arquitectura del frontend</h2>
+<h3 id="41-principios">4.1 Principios</h3>
+<p>Se adopta una <strong>constitución</strong> propia (<code>docs/constitution.md</code>), adaptada de la de TiendaDCC al método de <strong>slices verticales</strong> (Goal Driven + Spec Driven). Sus reglas técnicas principales:</p>
+<ol>
+<li><strong>Slice especificado antes que código.</strong> Cada slice tiene su spec (<code>slices/sliceN-nombre/sliceN.md</code>: objetivo, funcionalidades con criterios de aceptación, sub-slices y pruebas) y su bitácora, que es la lista de tareas. No hay <code>plan.md</code> ni <code>tasks.md</code>; lo que un slice necesita y el plan no previó se incorpora al slice actual y se registra.</li>
+<li><strong>Lógica separada de la interfaz.</strong> Los componentes solo presentan y manejan estado de interfaz. Las reglas (filtros, orden, matemática de la gema, mensajes de WhatsApp, normalización de búsqueda) viven en funciones puras y hooks con pruebas.</li>
+<li><strong>Contrato antes que origen.</strong> Toda lectura de datos pasa por un repositorio con un esquema Zod. La fuente puede ser de ejemplo o la API sin cambiar los componentes.</li>
+<li><strong>El diseño tiene una sola fuente.</strong> Colores, tipografías, radios, curvas y duraciones son tokens; los componentes no usan valores sueltos.</li>
+<li><strong>Quieto si se pide.</strong> Toda animación tiene su versión para <code>prefers-reduced-motion</code>.</li>
+<li><strong>Idioma.</strong> Código en inglés; textos para el usuario en español (DD-36).</li>
+</ol>
+<h3 id="42-patrones-heredados-de-tiendadcc">4.2 Patrones heredados de TiendaDCC</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Patrón</th>
+<th>En TiendaDCC</th>
+<th>En JpJoyas</th>
+<th>Slice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spec antes que código (adaptado a slices)</td>
+<td><code>docs/constitution.md</code>, <code>specs/NNN-*/{spec,plan,tasks}.md</code></td>
+<td><code>docs/constitution.md</code> y <code>slices/sliceN-*/sliceN.md</code> + <code>bitacora_sliceN.md</code></td>
+<td>2.0</td>
+</tr>
+<tr>
+<td>Spec del sistema de diseño con contrastes medidos</td>
+<td><code>specs/00-design-system</code> (tokens, contraste WCAG por par)</td>
+<td><code>docs/design-system.md</code> con la paleta plata</td>
+<td>2.0, 2.1</td>
+</tr>
+<tr>
+<td>Lógica pura + hooks</td>
+<td><code>logic/productFilter.ts</code>, <code>logic/catalogQuery.ts</code>, <code>useCatalogPage</code></td>
+<td><code>features/*/logic/*.ts</code> y <code>use*.ts</code></td>
+<td>Todos</td>
+</tr>
+<tr>
+<td>Repositorio con fuentes intercambiables</td>
+<td><code>productRepository.ts</code> (<code>ProductListSource</code>)</td>
+<td><code>lib/catalog/source.ts</code> (<code>CatalogSource</code>): de ejemplo → API</td>
+<td>2.3, 9</td>
+</tr>
+<tr>
+<td>Fábricas de datos de prueba</td>
+<td><code>productFixtures.ts</code> (<code>makeProduct</code>)</td>
+<td><code>makeJewel</code>, <code>makeArticle</code></td>
+<td>2.3</td>
+</tr>
+<tr>
+<td>Store de Zustand con reglas puras y persistencia validada</td>
+<td><code>cartStore.ts</code> + <code>cartOperations.ts</code> + <code>cartStorage.ts</code> (Zod)</td>
+<td><code>favoritesStore.ts</code> + <code>favorites.ts</code> + <code>favoritesStorage.ts</code></td>
+<td>3.8</td>
+</tr>
+<tr>
+<td>Sincronización con la cuenta</td>
+<td><code>CartSync</code> + huella por usuario</td>
+<td><code>FavoritesSync</code> al iniciar sesión</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Panel lateral accesible</td>
+<td><code>CartDrawer</code> (trampa de foco, Escape, devuelve el foco, bloquea el desplazamiento)</td>
+<td><code>Drawer</code> para Mi lista y el menú</td>
+<td>3.7, 3.8</td>
+</tr>
+<tr>
+<td>Tokens de movimiento TS ↔ CSS con prueba de sincronía</td>
+<td><code>motionTokens.ts</code> + <code>motionTokens.test.ts</code></td>
+<td><code>lib/motion.ts</code> + prueba</td>
+<td>2.1</td>
+</tr>
+<tr>
+<td>Línea de tiempo con presupuesto</td>
+<td><code>heroTimeline.ts</code> (todo el hero termina antes de 2 s)</td>
+<td><code>logic/dock.ts</code>: progreso del acople y tiempos del asentado</td>
+<td>3.1</td>
+</tr>
+<tr>
+<td>Consulta de URL con valores por defecto</td>
+<td><code>catalogQuery.ts</code> (parámetros inválidos vuelven al valor por defecto)</td>
+<td><code>vitrinaQuery.ts</code>, <code>finderQuery.ts</code></td>
+<td>6, 7</td>
+</tr>
+<tr>
+<td>Guardas de ruta</td>
+<td><code>OnlyAdminRoute</code>, <code>OnlyAuthenticatedRoute</code></td>
+<td>Ya existen: <code>RequireAuth</code>, <code>RequireGuest</code>, guarda del admin</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Panel de administración</td>
+<td>Spec 013: <code>AdminLayout</code> + <code>adminSections.ts</code>, <code>StatCard</code>, <code>CategoryBars</code>, <code>AdminProductsTable</code>, <code>FeaturedSwitch</code> (<code>role="switch"</code> con reversión si falla), <code>SegmentedFilter</code>, <code>AdminSearchField</code>, <code>ConfirmDeleteDialog</code>, <code>adminQuery.ts</code> (filtros en la URL), <code>useAdminList</code>/<code>useAdminResource</code>, paginación de 20</td>
+<td>Dashboard nuevo: resumen, tabla de joyas con interruptores «Más pedido» y «Nuevo», contenido y usuarios</td>
+<td>11</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="43-patrones-propuestos">4.3 Patrones propuestos</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Patrón</th>
+<th>Dónde</th>
+<th>Por qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Gema <em>headless</em>:</strong> hook <code>useGemRotation</code> (estado, gestos, teclado) + componentes <code>Gem</code>, <code>GemOption</code>, <code>GemLoupe</code></td>
+<td><code>features/tour/gem/</code></td>
+<td>El mockup mezcla gestos, ángulos y HTML en una función de 120 líneas. Separar el comportamiento permite probarlo sin DOM y reutilizar la gema (portada, acoplada, fin del recorrido)</td>
+</tr>
+<tr>
+<td><strong>Matemática pura de la gema</strong></td>
+<td><code>features/tour/logic/gem-math.ts</code></td>
+<td>Normalizar ángulos, índice más cercano, giro por el camino corto, sentido del deslizamiento según el lado: son las partes con más casos borde</td>
+</tr>
+<tr>
+<td><strong>Reductor puro del recorrido</strong> (<code>tourReducer</code>)</td>
+<td><code>features/tour/logic/tour.ts</code></td>
+<td>Sección elegida, orden del carrusel, acoplada o no, sección visible, navegación en curso. Es la «máquina de estados» que el mockup reparte en variables sueltas</td>
+</tr>
+<tr>
+<td><strong>Controlador de desplazamiento en un solo <code>requestAnimationFrame</code></strong> que escribe variables CSS</td>
+<td><code>features/tour/use-scroll-frame.ts</code></td>
+<td>El acople cambia tamaño, posición y giro en cada fotograma. Hacerlo con estado de React provocaría un render por fotograma. React solo se entera de los cambios discretos (acoplada, sección activa)</td>
+</tr>
+<tr>
+<td><strong>Registro de secciones</strong> (<code>SECTIONS</code>)</td>
+<td><code>features/tour/sections.ts</code></td>
+<td>Una lista con id, nombre, pestaña, número, llamada a la acción, ícono y componente diferido. La gema, la tira, la lista, el carrusel y el fin del recorrido se generan desde ella</td>
+</tr>
+<tr>
+<td><strong>Marcador de posición por sección</strong> (<code>SectionPlaceholder</code>)</td>
+<td><code>features/tour/</code></td>
+<td>El slice 2 entrega la página completa con cada capítulo ocupando su lugar; los slices 4 a 7 reemplazan un marcador a la vez</td>
+</tr>
+<tr>
+<td><strong>Ruta modal para la vista rápida</strong> (<em>background location</em> de React Router)</td>
+<td><code>/joyas/:slug</code></td>
+<td>Desde el sitio, la ficha se abre encima y «atrás» la cierra; un enlace directo abre la ficha como página. Laravel podrá servir sus metadatos para compartir</td>
+</tr>
+<tr>
+<td><strong><code>&lt;dialog&gt;</code> nativo</strong> para la vista rápida y el perfil</td>
+<td><code>components/ui/dialog.tsx</code></td>
+<td>Trampa de foco, Escape y capa superior sin librerías; es lo que usa el mockup</td>
+</tr>
+<tr>
+<td><strong>SVG solo para el brillante</strong> (<code>BrilliantSvg</code>) e imágenes con tamaño reservado (<code>JewelImage</code>)</td>
+<td><code>components/</code></td>
+<td>Las joyas se muestran con fotos; el brillante necesita SVG (facetas, aumento de la lupa). <code>useId</code> en vez del contador global del mockup</td>
+</tr>
+<tr>
+<td><strong>Aparición al entrar</strong> con un solo <code>IntersectionObserver</code> compartido (<code>useReveal</code>)</td>
+<td><code>lib/use-reveal.ts</code></td>
+<td>Un observador para todos los elementos, como el mockup, sin un observador por componente</td>
+</tr>
+<tr>
+<td><strong>Avisos breves</strong> extendiendo <code>stores/flash.ts</code> con un tipo de mensaje <code>toast</code></td>
+<td><code>stores/flash.ts</code></td>
+<td>Evita un segundo sistema de mensajes</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="44-estructura">4.4 Estructura</h3>
+<pre><code class="language-text">resources/js/
+├─ app/                      router, layouts (TourLayout para &quot;/&quot;, PageLayout para el resto), proveedores
+├─ components/
+│  ├─ ui/                    button, chip, dialog, drawer, icon, toast (estilo shadcn, DD-24)
+│  ├─ brilliant-svg.tsx      Brillante facetado (único SVG de joyería)
+│  ├─ jewel-image.tsx        Imagen de joya con tamaño reservado y respaldo
+│  └─ layout/                topbar, footer, social
+├─ features/
+│  ├─ tour/                  portada, gema, capítulos, carrusel, tira, lista de secciones, fin del recorrido
+│  ├─ catalog/               tarjeta, vista rápida, buscador, Vitrina (slice 7)
+│  ├─ finder/                Elegir mi joya (slice 6)
+│  ├─ articles/              Datos (slice 4), reutiliza features/blog
+│  ├─ story/                 Mi historia (slice 5)
+│  ├─ favorites/             Mi lista
+│  ├─ account/               menú de la cuenta y perfil (reutiliza features/auth)
+│  └─ admin/                 dashboard (slice 1; se rehace en el slice 11)
+├─ lib/
+│  ├─ catalog/               esquemas Zod, repositorio y datos de ejemplo
+│  ├─ motion.ts              tokens de movimiento
+│  └─ whatsapp.ts            enlaces y mensajes
+└─ stores/                   flash, favorites, tour
+</code></pre>
+<h3 id="45-rutas">4.5 Rutas</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>URL</th>
+<th>Qué muestra</th>
+<th>Nota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code></td>
+<td>Portada y recorrido</td>
+<td><code>#vitrina</code>, <code>#elegir</code>, <code>#datos</code> e <code>#historia</code> eligen la sección (UI-28). <code>#presentacion</code> (enlace antiguo) lleva a <code>#historia</code></td>
+</tr>
+<tr>
+<td><code>/?tipo=anillos&amp;orden=asc#vitrina</code></td>
+<td>Vitrina filtrada</td>
+<td>Filtros en la URL para compartir (slice 7)</td>
+</tr>
+<tr>
+<td><code>/#datos/tipos-de-plata</code></td>
+<td>Artículo abierto dentro de Datos</td>
+<td>Slice 4</td>
+</tr>
+<tr>
+<td><code>/joyas/:slug</code></td>
+<td>Vista rápida (encima del recorrido) o ficha como página (enlace directo)</td>
+<td>Slice 3; metadatos para compartir en el slice 10</td>
+</tr>
+<tr>
+<td><code>/blog/:slug</code></td>
+<td>Artículo como página, con el mismo lector</td>
+<td>Se conserva por enlaces existentes y la redirección 301 desde <code>/blog/{id}</code></td>
+</tr>
+<tr>
+<td><code>/login</code>, <code>/register</code>, <code>/profile</code>, <code>/admin/*</code></td>
+<td>Igual que en el slice 1, con el nuevo diseño</td>
+<td><code>PageLayout</code> con la barra compacta</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>SpaController::ROUTES</code> suma <code>/joyas/[^/]+</code> (DD-03).</p>
+<h3 id="46-dependencias">4.6 Dependencias</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cambio</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@fontsource/gilda-display</code> y <code>@fontsource-variable/urbanist</code></td>
+<td>Fuentes empaquetadas por Vite, sin CDN, como en TiendaDCC (RF-5). El mockup las trae en base64 dentro del HTML, lo que impide la cache</td>
+</tr>
+<tr>
+<td>Sin librería de animación</td>
+<td>Todo el movimiento del mockup es CSS (transiciones con variables) y Web Animations API. <code>motion</code> (≈30 KB) no aporta lo suficiente para el primer slice; se reevalúa en el 12</td>
+</tr>
+<tr>
+<td>Sin carrusel ni virtualización</td>
+<td>La vitrina pagina («Ver más») y los carruseles del mockup son filas con desplazamiento nativo</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="47-datos-de-ejemplo-y-contrato">4.7 Datos de ejemplo y contrato</h3>
+<p><em>(Ver también §4.8.)</em></p>
+<p>Los slices 2 a 7 usan los datos del mockup ajustados a las decisiones de §2.4 (6 tipos <code>PUL</code>, <code>ARO</code>, <code>ANI</code>, <code>COL</code>, <code>CAD</code> y <code>PHR</code>; los dijes del mockup como colgantes; algunas pulseras de hilo rojo nuevas; sin tonos ni grabado; 4 artículos, 4 hitos y 4 servicios) en <code>lib/catalog/fixtures/*.json</code>. Cada colección tiene un esquema Zod (<code>Jewel</code>, <code>JewelType</code>, <code>Article</code>, <code>Milestone</code>, <code>Service</code>) con <strong>la misma forma que tendrá la respuesta de la API</strong>. En el slice 9 los repositorios cambian de fuente y los esquemas validan las respuestas reales. Los mismos JSON alimentan el seeder de Laravel en el slice 8, así que el sitio de ejemplo y la base de prueba muestran lo mismo.</p>
+<h3 id="48-usuario-objetivo-y-presupuesto-de-rendimiento">4.8 Usuario objetivo y presupuesto de rendimiento</h3>
+<p>La mayoría de los clientes de Villarrica usa teléfonos básicos: <strong>como mucho un Redmi Note 8</strong> (Snapdragon 665, GPU Adreno 610, 4 GB de RAM, pantalla de 1080 × 2340) con conexión móvil. Es el equipo de referencia de todos los slices (S2-D29):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Regla</th>
+<th>Detalle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Medición en equipo real</td>
+<td>Cada slice con interfaz cierra con una revisión en un teléfono de esa gama (o inferior). La simulación de Chrome (CPU 6× más lenta, 4G lenta) es solo una revisión previa</td>
+</tr>
+<tr>
+<td>Presupuesto</td>
+<td>JavaScript inicial de la portada ≤ 180 KB comprimido; fuentes ≤ 120 KB; portada visible en &lt; 2,5 s con 4G; CLS &lt; 0,1; sin tareas de más de 50 ms al girar la gema o desplazarse</td>
+</tr>
+<tr>
+<td>Imágenes</td>
+<td>WebP con ancho y alto conocidos, <code>loading="lazy"</code> fuera de pantalla, 600 px en listados y 1200 px en la ficha</td>
+</tr>
+<tr>
+<td>Efectos</td>
+<td>En el teléfono no se usan <code>backdrop-filter</code>, <code>background-attachment: fixed</code> ni filtros (<code>drop-shadow</code>, <code>blur</code>) sobre elementos que se animan; el fondo cepillado va en una capa fija; se anima solo <code>transform</code> y <code>opacity</code> siempre que sea posible (<code>docs/design-system.md</code> §7)</td>
+</tr>
+<tr>
+<td>Carga diferida</td>
+<td>Lo que no está en la portada (capítulos fuera de pantalla, dashboard, cuentas) se carga cuando hace falta</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="5-plan-por-slices">5. Plan por slices</h2>
+<h3 id="50-resumen">5.0 Resumen</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Slice</th>
+<th>Nombre</th>
+<th>Tipo</th>
+<th>Resultado</th>
+<th>Detalle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>React integrado, seguridad y paridad</td>
+<td>Completo</td>
+<td>En publicación en <code>react.jpjoyas.cl</code> (fase G de su bitácora)</td>
+<td><code>bitacora_slice1.md</code></td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td><strong>Página principal</strong></td>
+<td>Frontend</td>
+<td>Portada con la gema girable y los cuatro capítulos con marcadores de posición</td>
+<td><strong>Paso a paso</strong></td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td><strong>HUD, barras y UI</strong></td>
+<td>Frontend</td>
+<td>Acople, barra con la tira, lista de secciones, menú, Mi lista, buscador y vista rápida</td>
+<td><strong>Paso a paso</strong></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Datos</td>
+<td>Frontend + API existente</td>
+<td>Artículos del blog leídos dentro del capítulo</td>
+<td>Pasos</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Mi historia</td>
+<td>Frontend + API existente</td>
+<td>Línea de tiempo, Quién soy y servicios</td>
+<td>Pasos</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Elegir tu joya</td>
+<td>Frontend</td>
+<td>Buscador guiado con datos de ejemplo</td>
+<td>Pasos</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Vitrina</td>
+<td>Frontend</td>
+<td>Vitrina con datos de ejemplo</td>
+<td>Pasos</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Modelos</td>
+<td>Backend</td>
+<td>Migraciones, modelos, seeders y fábricas</td>
+<td>Pasos</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Endpoints</td>
+<td>Backend + contrato</td>
+<td>API pública y del admin; el frontend cambia a datos reales</td>
+<td>Pasos</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Backend</td>
+<td>Backend</td>
+<td>Códigos, almacenamiento de fotos, automatizaciones en cola, Mi lista en la cuenta, metadatos para compartir</td>
+<td>Pasos</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Dashboard de administración</td>
+<td>Frontend + admin</td>
+<td>Panel nuevo con base en TiendaDCC: resumen, joyas con «Más pedido» y «Nuevo», ficha de joya, automatizaciones, contenido y usuarios</td>
+<td>Pasos</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Detalles del frontend</td>
+<td>Frontend</td>
+<td>Fotos, estados reales, rendimiento, accesibilidad y pulido</td>
+<td>Pasos</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Despliegue final</td>
+<td>Operación</td>
+<td>El remake reemplaza a <code>jpjoyas.cl</code></td>
+<td>Pasos</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Documentación</td>
+<td>Documentación</td>
+<td>README, DESARROLLO, manual del admin, cierre de bitácoras</td>
+<td>Pasos</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Definición de terminado de cada sub-slice:</strong> <code>sliceN.md</code> actualizado si cambió el alcance, pruebas Vitest (y PHPUnit si toca la API) de la lógica nueva, <code>npm run typecheck</code> sin errores y bitácora al día. <strong>De cada slice:</strong> además, sus pruebas Playwright en verde en local (escritorio y teléfono), axe sin violaciones críticas, publicado en <code>react.jpjoyas.cl</code> y <code>@smoke</code> en verde contra ese subdominio.</p>
+<h3 id="slice-2-página-principal">Slice 2 — Página principal</h3>
+<p><strong>Objetivo:</strong> al abrir <code>/</code> se ve la portada del mockup con la gema girable y, al bajar, los cuatro capítulos con su cabecera y un marcador de posición, en el orden que dicta la gema, hasta el fin del recorrido. El resto del sitio (login, perfil, blog, admin) sigue funcionando con el nuevo sistema de diseño.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-slice</th>
+<th>Pasos</th>
+<th>Hecho cuando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>2.0 Preparación</strong></td>
+<td>1) Constitución en <code>docs/constitution.md</code> (slices verticales). 2) Spec <code>slices/slice2-pagina-principal/slice2.md</code>. 3) Mockup en <code>docs/mockup_final.html</code>. 4) <code>docs/design-system.md</code>. 5) Capturas de referencia del mockup con Playwright a 390 × 844 y 1280 × 800 en <code>docs/capturas-mockup/</code>. 6) Script <code>npm run check</code></td>
+<td>Spec aprobada y capturas en el repo</td>
+</tr>
+<tr>
+<td><strong>2.1 Sistema de diseño plata</strong></td>
+<td>1) Tokens de <code>docs/design-system.md</code>. 2) Tokens en <code>@theme</code> de <code>app.css</code>: <code>--color-bg</code>, <code>bg-deep</code>, <code>surface</code>, <code>surface-2</code>, <code>line</code>, <code>line-strong</code>, <code>text</code>, <code>muted</code>, <code>metal-hi</code>, <code>focus</code>; degradados <code>--metal</code>, <code>--art-bg</code>, <code>--brushed</code>; forma <code>--oct</code>; radios <code>--r-card</code> 8 px y <code>--r-btn</code> 4 px. 3) Superficie plata como variante: <code>data-surface="silver"</code> reasigna los mismos tokens (equivale a <code>.is-silver</code>). 4) Fuentes: Gilda Display y Urbanist por <code>@fontsource</code>, Dragonwick (ya local) para la firma. 5) Logo como archivo (<code>public/images/logo-jp.webp</code>) usado como máscara, no en base64. 6) <code>lib/motion.ts</code> con <code>--ease</code> (rebote), <code>--ease-out</code> y duraciones; prueba de sincronía con el CSS. 7) Regla global de <code>prefers-reduced-motion</code>. 8) Retirar la foto de fondo y la paleta <code>silver-*</code> de DD-25 (las pantallas de cuenta y admin pasan a los tokens nuevos)</td>
+<td>Inicio, login y admin usan solo tokens nuevos; contrastes AA verificados</td>
+</tr>
+<tr>
+<td><strong>2.2 Primitivas</strong></td>
+<td>1) <code>Button</code> con variantes <code>metal</code> (<code>.jp-btn</code>) y <code>ghost</code>. 2) <code>Chip</code> con <code>aria-pressed</code>. 3) <code>Icon</code> con el sprite del mockup (buscar, corazón, usuario, WhatsApp, Instagram, Facebook, menú, cerrar, flechas, inicio, salir), que reemplaza los íconos genéricos de DD-27. 4) <code>Dialog</code> sobre <code>&lt;dialog&gt;</code> con animación de entrada. 5) <code>Drawer</code> con trampa de foco (patrón <code>CartDrawer</code>). 6) <code>Skeleton</code> para los marcadores de posición</td>
+<td>Primitivas con pruebas de accesibilidad básicas (rol, nombre, foco)</td>
+</tr>
+<tr>
+<td><strong>2.3 Datos de ejemplo e imágenes</strong></td>
+<td>1) Esquemas Zod en <code>lib/catalog/schemas.ts</code>. 2) JSON de ejemplo con los datos del mockup ajustados (§2.4): los dijes pasan a colgantes, se agregan pulseras de hilo rojo, sin tonos ni grabado; más lo que el mockup no trae y la API sí tendrá: código (<code>ANI001</code>, <code>COL001</code>, <code>PHR001</code>…), <em>slug</em> y <code>highlight</code>. 3) <code>CatalogSource</code> con la fuente de ejemplo y <code>useCatalog()</code> sobre TanStack Query (misma interfaz que tendrá la API). 4) Una imagen WebP por joya en <code>public/images/ejemplos/</code> y <code>JewelImage</code> (tamaño reservado, carga diferida, respaldo sin imagen). 5) <code>BrilliantSvg</code> (port de <code>brilliantSVG()</code>). 6) Fábricas <code>makeJewel</code>. 7) Pruebas: los JSON cumplen los esquemas; <code>BrilliantSvg</code> tiene ids únicos</td>
+<td>Vitest en verde; imágenes de ejemplo en su lugar</td>
+</tr>
+<tr>
+<td><strong>2.4 Registro de secciones y capítulos</strong></td>
+<td>1) <code>SECTIONS</code> con los cuatro capítulos (datos de <code>OPTS</code> del mockup). 2) <code>Chapter</code>: número en metal, título, bajada, superficie alternada, <code>scroll-margin-top</code>. 3) <code>useReveal</code> para la aparición. 4) <code>SectionPlaceholder</code> por capítulo con un esqueleto que anticipa su contenido (grilla, pasos, tarjetas, línea de tiempo) y el texto «Esta sección se está construyendo». 5) <code>ChapterNext</code> («Sigue: X» o «Fin del recorrido»). 6) <code>LoopEnd</code>: gema girando, orden del recorrido, «Volver al inicio» y accesos por sección. 7) Pie con redes</td>
+<td>Los cuatro capítulos y el fin del recorrido se ven en escritorio y en el teléfono</td>
+</tr>
+<tr>
+<td><strong>2.5 Portada y gema</strong></td>
+<td>1) <code>gem-math.ts</code> con pruebas: normalizar índice, giro por el camino corto, índice desde un ángulo, sentido del deslizamiento según el lado. 2) <code>useGemRotation</code>: índice, ángulo, vista previa, arrastre (mouse por ángulo, dedo por deslizamiento con <code>touch-action: pan-y</code>), teclado (← → ↑ ↓, Inicio, Fin, Enter, Escape), vibración breve. 3) <code>Gem</code> con opciones alrededor (<code>role="tablist"</code>), mesa con el logo, luz y <code>GemLoupe</code> con aumento real. 4) <code>Hero</code>: gema centrada (<code>--hs</code> según el alto disponible), botón «Entrar a…» que cambia con la sección (<code>aria-live</code>) y flecha que rebota. 5) Tocar la lupa o el botón baja al primer capítulo</td>
+<td>La gema gira con clic, arrastre, dedo y teclado; el botón cambia de texto; E2E-50 y E2E-51 en verde</td>
+</tr>
+<tr>
+<td><strong>2.6 Recorrido básico</strong></td>
+<td>1) <code>tourReducer</code> con pruebas: elegir sección, orden del carrusel (<code>tourOrder(sel)</code>), siguiente y anterior, inicio. 2) <code>stores/tour.ts</code> (Zustand) con el estado discreto. 3) Reordenar los capítulos según la sección elegida (la elegida queda primera). 4) <code>goToChapter(k)</code> con desplazamiento suave o instantáneo según <code>prefers-reduced-motion</code>. 5) Enlaces directos <code>#vitrina</code>… y alias <code>#presentacion</code>. 6) Teclado global ← → fuera de campos y diálogos</td>
+<td>E2E-52 y E2E-53 en verde</td>
+</tr>
+<tr>
+<td><strong>2.7 Integración en la aplicación</strong></td>
+<td>1) <code>TourLayout</code> para <code>/</code> (barra estática: marca, WhatsApp y acceso a la cuenta; el buscador llega en el slice 3, S2-D26) y <code>PageLayout</code> para el resto con la misma barra. 2) Retirar <code>home-page.tsx</code>, <code>SiteHeader</code> y <code>SiteFooter</code> antiguos. 3) <code>app.blade.php</code>: <code>theme-color</code>, <code>color-scheme: dark</code>, título y descripción nuevos. 4) Actualizar E2E-01 y E2E-02 (el inicio ya no tiene «Presentación» ni menú «Principal»)</td>
+<td>Ninguna ruta del slice 1 queda rota; <code>npm run e2e</code> en verde</td>
+</tr>
+<tr>
+<td><strong>2.8 Cierre</strong></td>
+<td>1) axe en la portada y en un capítulo. 2) Comparación visual con las capturas de 2.0 (revisión humana en el teléfono). 3) Publicar en <code>react.jpjoyas.cl</code> y <code>@smoke</code>. 4) Revisión con el negocio y registro en la bitácora</td>
+<td>Suite del slice 2 en verde; el negocio aprueba la portada</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slice-3-hud-barras-y-ui-de-la-página-principal">Slice 3 — HUD, barras y UI de la página principal</h3>
+<p><strong>Objetivo:</strong> la página se comporta como el mockup de punta a punta: la gema se acopla a la barra al bajar, la barra controla el recorrido, y funcionan el menú de la cuenta, el perfil, Mi lista, el buscador y la vista rápida, todo con los datos de ejemplo.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-slice</th>
+<th>Pasos</th>
+<th>Hecho cuando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>3.1 Controlador de desplazamiento</strong></td>
+<td>1) <code>logic/dock.ts</code> con pruebas: progreso <code>p</code> (con suavizado) según el desplazamiento y el alto de la portada (62 % en escritorio, 50 % en teléfono), tamaño, posición y giro (0° → 90°) interpolados, posición de acople (escritorio 58 px / 140 px; teléfono 44 px / 104 px). 2) <code>useScrollFrame</code>: un solo <code>requestAnimationFrame</code> por desplazamiento que escribe <code>--S</code>, <code>--dock</code>, <code>left</code>, <code>top</code>, <code>--gem-space</code> y <code>--prog</code>; observa cambios de tamaño. 3) Al cruzar <code>p &gt; 0,985</code> cambia <code>docked</code> en el store (único render)</td>
+<td>El acople sigue al dedo sin saltos en un teléfono de gama media; la prueba de <code>dock.ts</code> cubre escritorio y teléfono</td>
+</tr>
+<tr>
+<td><strong>3.2 Gema acoplada</strong></td>
+<td>1) Clase <code>is-docked</code> en <code>&lt;html&gt;</code> desde el store. 2) Estilos acoplados: sin etiquetas, opciones mínimas, lupa reducida, halo. 3) Animación de asentado (vaivén) una vez por acople. 4) En la esquina, la lupa y la gema llevan al inicio («Volver al inicio»). 5) Versión sin movimiento: cambio de tamaño sin vaivén</td>
+<td>E2E-60 en verde</td>
+</tr>
+<tr>
+<td><strong>3.3 La gema sigue el recorrido</strong></td>
+<td>1) Índice decimal <code>f</code> según la posición de cada capítulo (ventana del 40 % del alto). 2) <code>setFloat(f)</code> gira la gema de forma continua y actualiza la sección activa. 3) Arrastrar sobre el nombre de la barra también gira la gema (<code>dragEls</code>). 4) Bloqueo durante una navegación programada (<code>navigating</code>) para que el desplazamiento no pelee con el giro</td>
+<td>Al bajar, la gema y el nombre de la barra cambian en cada capítulo</td>
+</tr>
+<tr>
+<td><strong>3.4 Tira de secciones</strong></td>
+<td>1) Flechas ‹ › (sección anterior o siguiente). 2) Nombre con puntos y ▾; nombre corto en teléfonos angostos. 3) Pestañas y botón «Inicio» desde 900 px. 4) Barra de progreso. 5) <code>aria-live</code> y <code>aria-label</code> «Sección 02 de 04: Elegir mi joya». 6) Compactación de la barra cuando la gema está acoplada (logo pequeño, sin nombre de marca)</td>
+<td>E2E-61 en verde</td>
+</tr>
+<tr>
+<td><strong>3.5 Lista de secciones y aviso</strong></td>
+<td>1) <code>SectionPicker</code>: «Inicio» y las cuatro secciones, ícono, resumen y «Estás aquí». 2) Fondo que cierra, Escape devuelve el foco a la barra. 3) Aviso de primera vez (700 ms después del primer acople; se cierra con × o a los 4 s; una vez por carga)</td>
+<td>E2E-62 en verde</td>
+</tr>
+<tr>
+<td><strong>3.6 Carrusel animado</strong></td>
+<td>1) Al elegir otra sección con la gema acoplada, el contenido sale hacia un lado y entra por el otro (Web Animations API, 170 ms + 360 ms). 2) Dirección según el camino corto. 3) Sin animación con <code>prefers-reduced-motion</code></td>
+<td>El carrusel se desliza en la dirección correcta</td>
+</tr>
+<tr>
+<td><strong>3.7 Menú de la cuenta y perfil</strong></td>
+<td>1) Botón ☰ con iniciales del usuario (o sin ellas si no hay sesión) y contador de Mi lista. 2) Panel con la cuenta real (<code>useMe()</code>), «Ingresar» → <code>/login</code>, Volver al inicio, Mi perfil, Mi lista, WhatsApp y Cerrar sesión (flujo de DD-35). 3) Diálogo de perfil: nombre y correo reales (API del slice 1); teléfono, comuna, talla de anillo y avisos se muestran deshabilitados con «Disponible pronto» hasta el slice 10. 4) Seguridad (contraseña, 2FA, eliminar cuenta) sigue en <code>/profile</code></td>
+<td>E2E-63 en verde</td>
+</tr>
+<tr>
+<td><strong>3.8 Mi lista</strong></td>
+<td>1) <code>favorites.ts</code> (puro): agregar, quitar, alternar, total, mensaje de WhatsApp con códigos, nombres y total. 2) <code>favoritesStore</code> con persistencia en <code>localStorage</code> validada con Zod (ids desconocidos se descartan). 3) <code>FavoriteToggle</code> (corazón) y aviso breve. 4) <code>Drawer</code> de Mi lista: filas, quitar, total y «Enviar mi lista por WhatsApp». El mensaje con los códigos necesita el número en formato <code>569…</code> (D-12, se resuelve en este paso); mientras tanto el botón abre el enlace corto actual. 5) Contador en ☰ y en el menú</td>
+<td>E2E-64 en verde</td>
+</tr>
+<tr>
+<td><strong>3.9 Buscador de la barra</strong></td>
+<td>1) <code>search.ts</code> (puro): normaliza tildes y mayúsculas, busca en nombre, modelo, tipo y <strong>código</strong> (<code>pul1</code> → <code>PUL001</code>), máximo 6. 2) Lista de resultados con arte, nombre y precio; mensaje sin resultados; Escape cierra. 3) Navegación con flechas en la lista (<code>aria-activedescendant</code>). 4) En el teléfono, la lupa abre el buscador a todo el ancho</td>
+<td>E2E-65 en verde</td>
+</tr>
+<tr>
+<td><strong>3.10 Tarjeta y vista rápida</strong></td>
+<td>1) <code>JewelCard</code> (UI-20) con etiqueta («Más pedido» o «Nuevo»), tipo y modelo, precio y corazón. 2) Ruta modal <code>/joyas/:slug</code>: desde el sitio abre un <code>Dialog</code> sobre el recorrido; «atrás» lo cierra; un enlace directo muestra la ficha como página. 3) Ficha: tipo y modelo, nombre, precio, descripción, guardar en Mi lista, «Consultar por WhatsApp» con el código (D-12), piezas hermanas (mismo tipo). 4) Joya inexistente → 404 de la SPA</td>
+<td>E2E-66 y E2E-67 en verde</td>
+</tr>
+<tr>
+<td><strong>3.11 Accesibilidad y teclado</strong></td>
+<td>1) Revisión de roles (<code>tablist</code>, <code>aria-selected</code>, <code>aria-current</code>, <code>aria-expanded</code>). 2) Orden de foco: barra → gema → capítulo. 3) Lectores de pantalla: la sección activa se anuncia una vez, no en cada fotograma. 4) Prueba con <code>prefers-reduced-motion: reduce</code></td>
+<td>axe sin violaciones críticas en portada, barra acoplada, menú, Mi lista y vista rápida</td>
+</tr>
+<tr>
+<td><strong>3.12 Cierre</strong></td>
+<td>1) Revisión de rendimiento: desplazamiento sin tirones en Pixel 7 simulado, CLS &lt; 0,1, la gema no bloquea el hilo principal. 2) Publicar en <code>react.jpjoyas.cl</code> y <code>@smoke</code>. 3) Revisión con el negocio en el teléfono</td>
+<td>Suite del slice 3 en verde; el negocio aprueba la navegación</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slice-4-datos">Slice 4 — Datos</h3>
+<p><strong>Objetivo:</strong> el capítulo Datos muestra los artículos reales del blog y los abre dentro del capítulo. Va primero porque la API del blog ya existe (slice 1.5).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-slice</th>
+<th>Pasos</th>
+<th>Hecho cuando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>4.1 Tarjetas</strong></td>
+<td><code>GET /api/blog</code> con TanStack Query; tarjeta con fecha, título, extracto e imagen (portada del post o, si no tiene, la imagen de una joya relacionada)</td>
+<td>Los 4 posts reales aparecen como tarjetas</td>
+</tr>
+<tr>
+<td><strong>4.2 Lector dentro del capítulo</strong></td>
+<td><code>Reader</code> con «← Todos los datos», fecha, título y cuerpo (<code>RichContent</code> con estilos para superficie plata); <code>#datos/{slug}</code>; desplazamiento al inicio del capítulo; «Sigue leyendo»</td>
+<td>E2E-70 en verde</td>
+</tr>
+<tr>
+<td><strong>4.3 Joyas relacionadas</strong></td>
+<td>Hasta 2 joyas del tipo asociado al artículo (datos de ejemplo; por características en el slice 9)</td>
+<td>Las tarjetas abren la vista rápida</td>
+</tr>
+<tr>
+<td><strong>4.4 Página <code>/blog/:slug</code></strong></td>
+<td>El mismo <code>Reader</code> como página (enlaces directos y redirección 301 del slice 1)</td>
+<td>E2E-07 sigue en verde</td>
+</tr>
+<tr>
+<td><strong>4.5 Cierre</strong></td>
+<td>Estados de carga, error y vacío; axe; publicación</td>
+<td>Suite del slice 4 en verde</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slice-5-mi-historia">Slice 5 — Mi historia</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-slice</th>
+<th>Pasos</th>
+<th>Hecho cuando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>5.1 Línea de tiempo</strong></td>
+<td>4 hitos seleccionables (<code>aria-pressed</code>), el activo resaltado; dos columnas en el teléfono. Datos de ejemplo</td>
+<td>E2E-75 en verde</td>
+</tr>
+<tr>
+<td><strong>5.2 Quién soy</strong></td>
+<td>Texto de <code>GET /api/content</code> (<code>historia</code>), cita final y firma en Dragonwick; el admin lo sigue editando como en el slice 1</td>
+<td>El texto editado en el dashboard aparece en el capítulo (E2E-06 actualizado)</td>
+</tr>
+<tr>
+<td><strong>5.3 Servicios</strong></td>
+<td>Cuatro servicios con arte (<code>services.ts</code> actual + íconos del mockup)</td>
+<td>Visible en ambas superficies</td>
+</tr>
+<tr>
+<td><strong>5.4 Cierre</strong></td>
+<td>axe; publicación; decidir dónde va «Presentación» (D-9)</td>
+<td>Suite del slice 5 en verde</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slice-6-elegir-tu-joya-solo-frontend">Slice 6 — Elegir tu joya (solo frontend)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-slice</th>
+<th>Pasos</th>
+<th>Hecho cuando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>6.1 Estado del buscador</strong></td>
+<td><code>finder.ts</code> (puro): pasos tipo, modelo y presupuesto (D-13); al cambiar el tipo se borra el modelo; filtro de resultados; «relajar» (quitar el modelo); reinicio. Estado en la URL (<code>finderQuery.ts</code>). El título del capítulo pasa a «Encuentra tu joya en tres pasos»</td>
+<td>Pruebas de todos los casos</td>
+</tr>
+<tr>
+<td><strong>6.2 Pasos</strong></td>
+<td><code>fieldset</code>/<code>legend</code> con número octogonal que se marca al completar; tipos con arte; modelos del tipo elegido (o «Primero elige qué buscas»); deslizador de presupuesto (5.000 a 60.000, «Sin límite»). Preparado para un cuarto paso si el cliente confirma una característica (D-13)</td>
+<td>E2E-80 en verde</td>
+</tr>
+<tr>
+<td><strong>6.3 Vista previa</strong></td>
+<td>Imagen de la primera joya que coincide con lo elegido (o la representativa del tipo y modelo), con animación de cambio; leyenda «Anillo solitario». Sin grabado (D-6)</td>
+<td>La vista previa cambia con cada elección</td>
+</tr>
+<tr>
+<td><strong>6.4 Resultados</strong></td>
+<td>Conteo, hasta 8 tarjetas, «Ver las N en la vitrina» (lleva a Vitrina con el mismo tipo), estado vacío con «Quitar el modelo», «Empezar de nuevo»</td>
+<td>E2E-81 en verde</td>
+</tr>
+<tr>
+<td><strong>6.5 Cierre</strong></td>
+<td>axe; publicación</td>
+<td>Suite del slice 6 en verde</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slice-7-vitrina-solo-frontend">Slice 7 — Vitrina (solo frontend)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-slice</th>
+<th>Pasos</th>
+<th>Hecho cuando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>7.1 Consulta</strong></td>
+<td><code>vitrinaQuery.ts</code>: <code>tipo</code>, <code>orden</code> (destacadas, menor y mayor precio), <code>pagina</code>; valores inválidos vuelven al valor por defecto (patrón <code>catalogQuery</code> de TiendaDCC)</td>
+<td>Pruebas de lectura y escritura de la URL</td>
+</tr>
+<tr>
+<td><strong>7.2 Fichas de tipo</strong></td>
+<td>«Todas» (brillante) + tipos con conteo; 4 + 3 en el teléfono y 7 en escritorio; <code>aria-pressed</code></td>
+<td>E2E-85 en verde</td>
+</tr>
+<tr>
+<td><strong>7.3 Grilla</strong></td>
+<td>Sin filtro por tono (D-2, D-8). Conteo («12 joyas en anillos»), orden, tarjetas, estado vacío («Puedo fabricarla a pedido»), «Ver más» de 24 en 24 (preparado para ≈3.000 joyas)</td>
+<td>E2E-86 en verde</td>
+</tr>
+<tr>
+<td><strong>7.4 Redes</strong></td>
+<td>«Vitrina también en» bajo el título del capítulo</td>
+<td>Visible</td>
+</tr>
+<tr>
+<td><strong>7.5 Cierre</strong></td>
+<td>axe; publicación; revisión del frontend completo con el negocio</td>
+<td>Suite del slice 7 en verde; <strong>el frontend del mockup está completo con datos de ejemplo</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slice-8-modelos">Slice 8 — Modelos</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-slice</th>
+<th>Pasos</th>
+<th>Hecho cuando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>8.1 Inventario</strong></td>
+<td>Migraciones del plan v2 §5 con los ajustes de la sección 7 (6 tipos de D-1, <code>highlight</code>, característica <code>modelo</code>; variantes de modelo según lo que confirme el cliente, D-3)</td>
+<td><code>migrate</code> en MySQL 5.7 local</td>
+</tr>
+<tr>
+<td><strong>8.2 Cuenta</strong></td>
+<td><code>favorites</code> y columnas nuevas de <code>users</code></td>
+<td>Migraciones reversibles</td>
+</tr>
+<tr>
+<td><strong>8.3 Contenido</strong></td>
+<td><code>story_milestones</code>, <code>services</code>, <code>site_settings</code> (WhatsApp, redes) y campos de arte en <code>blog_posts</code></td>
+<td>Ídem</td>
+</tr>
+<tr>
+<td><strong>8.4 Seeders y fábricas</strong></td>
+<td>Seeder que lee los mismos JSON de ejemplo del frontend; fábricas para PHPUnit y Playwright</td>
+<td><code>migrate:fresh --seed</code> reproduce el sitio de ejemplo</td>
+</tr>
+<tr>
+<td><strong>8.5 Cierre</strong></td>
+<td>Ensayo con la copia de <code>jpjoyas_db</code> (migraciones solo agregan tablas y columnas)</td>
+<td>PHPUnit en verde</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slice-9-endpoints">Slice 9 — Endpoints</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-slice</th>
+<th>Pasos</th>
+<th>Hecho cuando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>9.1 Catálogo público</strong></td>
+<td><code>GET /api/catalog</code> (tipo, modelo, presupuesto, orden, página; conteos por tipo), <code>GET /api/catalog/search?q=</code> (nombre y código normalizado), <code>GET /api/jewels/{slug}</code> (detalle + hermanas), <code>GET /api/jewel-types</code> (tipos, modelos y conteos)</td>
+<td>Respuesta &lt; 300 ms con 3.000 joyas de prueba</td>
+</tr>
+<tr>
+<td><strong>9.2 Contenido</strong></td>
+<td><code>GET /api/home</code> (secciones, hitos, servicios, redes, WhatsApp) y relacionadas de cada artículo</td>
+<td>Pruebas PHPUnit</td>
+</tr>
+<tr>
+<td><strong>9.3 Cuenta</strong></td>
+<td><code>GET/PUT /api/me/favorites</code> y <code>PATCH /api/me/profile</code> (campos nuevos)</td>
+<td>Pruebas con y sin sesión</td>
+</tr>
+<tr>
+<td><strong>9.4 Admin</strong></td>
+<td><code>GET /api/admin/overview</code> (indicadores del resumen), <code>GET /api/admin/jewels</code> (búsqueda, tipo, etiqueta, estado, página de 20), <code>PATCH /api/admin/jewels/{id}/highlight</code> (<code>best_seller</code>, <code>new</code> o nulo), CRUD de joyas, tipos, características, hitos, servicios y ajustes, <code>GET /api/admin/users</code></td>
+<td>Autorización <code>admin.2fa</code> probada</td>
+</tr>
+<tr>
+<td><strong>9.5 Contrato</strong></td>
+<td>OpenAPI (Scramble) → tipos TS; los esquemas Zod del frontend validan las respuestas</td>
+<td><code>npm run api:types</code> sin diferencias</td>
+</tr>
+<tr>
+<td><strong>9.6 Cambio de fuente</strong></td>
+<td>Los repositorios pasan de los datos de ejemplo a la API; los datos de ejemplo quedan para pruebas</td>
+<td>El sitio en <code>react.jpjoyas.cl</code> muestra datos de la base</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slice-10-backend">Slice 10 — Backend</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-slice</th>
+<th>Pasos</th>
+<th>Hecho cuando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>10.1 Servicio de códigos</strong></td>
+<td>Siguiente número libre con bloqueo, rango 1–999, no reutilización, alias, normalización (plan v2, 2.2)</td>
+<td>Pruebas de casos borde</td>
+</tr>
+<tr>
+<td><strong>10.2 Fotos</strong></td>
+<td>Decisión de almacenamiento (plan v2 §5.6); disco de Laravel; recepción de WebP redimensionados en el navegador (600 y 1200 px); la foto reemplaza a la imagen de ejemplo</td>
+<td>Una foto subida se ve en la tarjeta y en la vista rápida</td>
+</tr>
+<tr>
+<td><strong>10.3 Automatizaciones</strong></td>
+<td>Servicios y trabajos en cola para la carga masiva de fotos por nombre de archivo, la edición masiva de precios y la asignación masiva de características; lotes (<code>import_batches</code>) procesados por partes con el cron <code>schedule:run</code></td>
+<td>Lote de 50 fotos procesado en el servidor</td>
+</tr>
+<tr>
+<td><strong>10.4 Mi lista y perfil</strong></td>
+<td>Sincronización de Mi lista al iniciar sesión (patrón <code>CartSync</code>: se unen la lista local y la de la cuenta) y perfil ampliado (D-7)</td>
+<td>E2E-90 en verde</td>
+</tr>
+<tr>
+<td><strong>10.5 Compartir</strong></td>
+<td>Laravel sirve <code>/joyas/{slug}</code> con <code>og:title</code>, <code>og:description</code>, <code>og:image</code>; <code>sitemap.xml</code></td>
+<td>E2E-91 en verde</td>
+</tr>
+<tr>
+<td><strong>10.6 Stock y Excel</strong></td>
+<td>Movimientos de stock y alertas; exportar e importar Excel (opcional)</td>
+<td>Según alcance acordado</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slice-11-dashboard-de-administración">Slice 11 — Dashboard de administración</h3>
+<p><strong>Objetivo:</strong> reemplazar el dashboard del slice 1 por uno con la estructura del panel de TiendaDCC (spec 013), adaptado a un solo administrador con 2FA (D-11 del plan de implementación) y al inventario de joyas. Mantiene la carga diferida (DD-23) y la guarda <code>admin.2fa</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sub-slice</th>
+<th>Pasos</th>
+<th>Hecho cuando</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>11.1 Armazón</strong></td>
+<td><code>AdminLayout</code> con barra lateral generada desde <code>adminSections.ts</code> (Resumen, Joyas, Automatizaciones, Contenido, Publicaciones, Usuarios, Actividad) y su versión para el teléfono; primitivas del panel: <code>AdminSectionHeading</code>, <code>AdminSearchField</code>, <code>AdminSelect</code>, <code>SegmentedFilter</code>, <code>AdminNotice</code>, <code>AdminErrorState</code>, <code>ConfirmDeleteDialog</code>; <code>adminQuery.ts</code> (filtros en la URL), <code>useAdminList</code> y <code>useAdminResource</code> sobre TanStack Query. Las pantallas del slice 1 (Presentación, Quién soy, Publicaciones, Actividad) se mueven al armazón nuevo</td>
+<td>El admin navega todas las secciones; E2E-05 y E2E-09 siguen en verde</td>
+</tr>
+<tr>
+<td><strong>11.2 Resumen</strong></td>
+<td><code>StatCard</code> (joyas activas, «Más pedido», «Nuevo», borradores, usuarios registrados, joyas más guardadas en Mi lista), <code>CategoryBars</code> (joyas por tipo, <code>role="img"</code> con todos los valores), actividad reciente (auditoría), últimas joyas creadas, botón «Actualizar»</td>
+<td>Datos de <code>GET /api/admin/overview</code></td>
+</tr>
+<tr>
+<td><strong>11.3 Joyas</strong></td>
+<td>Tabla (patrón <code>AdminProductsTable</code>) con miniatura, código, nombre, tipo, precio, estado e interruptores <strong>«Más pedido»</strong> y <strong>«Nuevo»</strong> (patrón <code>FeaturedSwitch</code>: <code>role="switch"</code>, <code>aria-checked</code>, deshabilitado mientras responde, vuelve atrás si falla y muestra el resultado). Búsqueda por código o nombre, filtro por tipo, <code>SegmentedFilter</code> (Todas, Más pedido, Nuevo, Borradores), filtros en la URL, paginación de 20, acciones Ver, Editar y Archivar con confirmación</td>
+<td>E2E-92 en verde</td>
+</tr>
+<tr>
+<td><strong>11.4 Ficha de joya</strong></td>
+<td>Formulario dinámico por tipo (características y modelo), variantes si el cliente las confirma (D-3), galería ordenable, estados y etiqueta</td>
+<td>E2E-93 en verde</td>
+</tr>
+<tr>
+<td><strong>11.5 Automatizaciones</strong></td>
+<td>Pantallas de carga masiva de fotos (arrastrar una carpeta, redimensión en el navegador, reporte del lote), edición masiva de precios con vista previa y asignación masiva de características (servicios del slice 10)</td>
+<td>Lote de 50 fotos desde el panel</td>
+</tr>
+<tr>
+<td><strong>11.6 Contenido</strong></td>
+<td>Presentación y Quién soy (editor Tiptap del slice 1), hitos de Mi historia, servicios, número de WhatsApp y redes</td>
+<td>El cambio aparece en el sitio</td>
+</tr>
+<tr>
+<td><strong>11.7 Usuarios</strong></td>
+<td>Lista de cuentas (patrón <code>AdminUsersTable</code>) con búsqueda, fecha de registro y cantidad de joyas en Mi lista; sin cambio de rol (hay un único administrador)</td>
+<td>Lista paginada y filtrable</td>
+</tr>
+<tr>
+<td><strong>11.8 Cierre</strong></td>
+<td>axe en todas las secciones; publicación; revisión con el administrador</td>
+<td>Suite del slice 11 en verde</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="slice-12-detalles-del-frontend">Slice 12 — Detalles del frontend</h3>
+<p>Estados reales de carga, error y vacío en cada capítulo; fotos con <code>srcset</code> y tamaños fijos (sin saltos); carga diferida de los capítulos fuera de pantalla; revisión de LCP (&lt; 2,5 s en 4G simulado) y del tamaño de los paquetes; WebKit (iPhone) completo; revisión fina de animaciones contra el mockup; textos finales con el negocio; banner de consentimiento para GA4 y textos legales; reevaluar <code>motion</code> si alguna transición lo justifica.</p>
+<h3 id="slice-13-despliegue-final">Slice 13 — Despliegue final</h3>
+<p>Es el sub-slice 1.8 de la bitácora 1 actualizado: respaldo de <code>jpjoyas_db</code>, <code>laravel/</code> y <code>public_html</code>; migraciones sobre la base real; el workflow vuelve a construir <code>deploy-produccion</code>; redirecciones de los enlaces antiguos (<code>/#presentacion</code>, <code>/blog/{id}</code>); <code>@smoke</code> contra <code>jpjoyas.cl</code>; monitoreo de una semana. <code>react.jpjoyas.cl</code> queda como entorno de pruebas (o se elimina para liberar cuota).</p>
+<h3 id="slice-14-documentación">Slice 14 — Documentación</h3>
+<p>README y DESARROLLO (decisiones DD-40 en adelante), specs finales, manual del administrador (cargar joyas, fotos y precios; editar contenido), procedimiento de despliegue y vuelta atrás, cierre de las bitácoras y actualización de este plan.</p>
+<hr />
+<h2 id="6-casos-de-uso-para-validación-con-playwright">6. Casos de uso para validación con Playwright</h2>
+<p>Se mantienen E2E-01 a E2E-10 del slice 1 (E2E-01 y E2E-02 se actualizan en 2.7). Los casos E2E-11 a E2E-46 del plan v2 se reemplazan por los siguientes. Todos corren en <code>desktop-chromium</code> y <code>mobile-chrome</code>; los <code>@smoke</code> también contra <code>react.jpjoyas.cl</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Slice</th>
+<th>Caso</th>
+<th>Pasos</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E2E-50 <code>@smoke</code></td>
+<td>2.5</td>
+<td>Portada</td>
+<td>Abrir <code>/</code></td>
+<td>Gema visible con 4 opciones; botón «Entrar a la vitrina»; sin errores en consola</td>
+</tr>
+<tr>
+<td>E2E-51</td>
+<td>2.5</td>
+<td>Girar la gema</td>
+<td>Clic en «Datos»; luego ← con el foco en la gema; en el teléfono, deslizar sobre la gema</td>
+<td>La lupa y el botón cambian a la sección elegida; <code>aria-selected</code> coherente</td>
+</tr>
+<tr>
+<td>E2E-52</td>
+<td>2.6</td>
+<td>Entrar a una sección</td>
+<td>Elegir «Mi historia» y tocar el botón</td>
+<td>Baja al capítulo 04; el orden es Historia, Vitrina, Elegir, Datos</td>
+</tr>
+<tr>
+<td>E2E-53 <code>@smoke</code></td>
+<td>2.6</td>
+<td>Enlace directo</td>
+<td>Abrir <code>/#datos</code></td>
+<td>El primer capítulo bajo la portada es Datos</td>
+</tr>
+<tr>
+<td>E2E-54</td>
+<td>2.4</td>
+<td>Fin del recorrido</td>
+<td>Bajar hasta el final y tocar «Volver al inicio»; luego «Recorrer desde Elegir»</td>
+<td>Vuelve a la portada; luego Elegir queda primero</td>
+</tr>
+<tr>
+<td>E2E-60</td>
+<td>3.2</td>
+<td>Acople</td>
+<td>Bajar más allá de la portada</td>
+<td>La gema queda en la esquina (<code>html.is-docked</code>); tocarla vuelve arriba</td>
+</tr>
+<tr>
+<td>E2E-61</td>
+<td>3.4</td>
+<td>Tira</td>
+<td>Con la gema acoplada, tocar › dos veces</td>
+<td>El nombre cambia a la sección siguiente; el contenido se desliza; la gema gira</td>
+</tr>
+<tr>
+<td>E2E-62</td>
+<td>3.5</td>
+<td>Lista de secciones</td>
+<td>Tocar el nombre de la sección; elegir «Inicio»; repetir con Escape</td>
+<td>La lista muestra «Estás aquí»; «Inicio» sube a la portada; Escape devuelve el foco</td>
+</tr>
+<tr>
+<td>E2E-63</td>
+<td>3.7</td>
+<td>Menú de la cuenta</td>
+<td>Sin sesión: abrir ☰ → «Ingresar». Con sesión de cliente: abrir ☰ → «Cerrar sesión»</td>
+<td>Lleva al login; luego cierra la sesión y el menú muestra «Ingresar»</td>
+</tr>
+<tr>
+<td>E2E-64</td>
+<td>3.8</td>
+<td>Mi lista</td>
+<td>Guardar 2 joyas, recargar, abrir Mi lista, quitar una</td>
+<td>El contador muestra 2 tras recargar; total correcto; «Enviar por WhatsApp» lleva un <code>href</code> <code>wa.me</code> con los códigos</td>
+</tr>
+<tr>
+<td>E2E-65 <code>@smoke</code></td>
+<td>3.9</td>
+<td>Buscador</td>
+<td>Escribir «figaro» y «pul1»</td>
+<td>Aparece la cadena Fígaro (sin tilde); el código abre la joya correcta</td>
+</tr>
+<tr>
+<td>E2E-66</td>
+<td>3.10</td>
+<td>Vista rápida</td>
+<td>Tocar una tarjeta; abrir una pieza hermana; «atrás» del navegador</td>
+<td>La URL pasa a <code>/joyas/{slug}</code>; la pieza hermana reemplaza el contenido del diálogo; «atrás» cierra el diálogo</td>
+</tr>
+<tr>
+<td>E2E-67 <code>@smoke</code></td>
+<td>3.10</td>
+<td>Ficha directa</td>
+<td>Abrir <code>/joyas/{slug}</code> en una pestaña nueva</td>
+<td>Se ve la ficha como página, con piezas hermanas</td>
+</tr>
+<tr>
+<td>E2E-68</td>
+<td>3.11</td>
+<td>Accesibilidad</td>
+<td>axe en portada, barra acoplada, menú, Mi lista y vista rápida</td>
+<td>Sin violaciones críticas</td>
+</tr>
+<tr>
+<td>E2E-70 <code>@smoke</code></td>
+<td>4.2</td>
+<td>Leer un artículo</td>
+<td>En Datos, abrir «Tipos de plata» y luego «Sigue leyendo»</td>
+<td>El lector reemplaza las tarjetas; la URL tiene <code>#datos/tipos-de-plata</code></td>
+</tr>
+<tr>
+<td>E2E-75</td>
+<td>5.1</td>
+<td>Línea de tiempo</td>
+<td>Tocar el hito 3</td>
+<td>El hito 3 queda activo (<code>aria-pressed</code>)</td>
+</tr>
+<tr>
+<td>E2E-80</td>
+<td>6.2</td>
+<td>Elegir</td>
+<td>Elegir Anillos → Cintillo</td>
+<td>La vista previa y la leyenda cambian; 1 joya coincide</td>
+</tr>
+<tr>
+<td>E2E-81</td>
+<td>6.4</td>
+<td>Sin resultados</td>
+<td>Elegir un tipo y un modelo con presupuesto bajo → «Quitar el modelo»</td>
+<td>Vuelven a aparecer resultados (o se sugiere subir el presupuesto)</td>
+</tr>
+<tr>
+<td>E2E-85 <code>@smoke</code></td>
+<td>7.2</td>
+<td>Vitrina por tipo</td>
+<td>Tocar «Cadenas» y ordenar por menor precio</td>
+<td>Solo cadenas, ordenadas; la URL tiene <code>tipo=cadenas&amp;orden=asc</code></td>
+</tr>
+<tr>
+<td>E2E-86</td>
+<td>7.4</td>
+<td>URL compartible</td>
+<td>Abrir la URL de E2E-85 en otra pestaña</td>
+<td>Mismos filtros y resultados</td>
+</tr>
+<tr>
+<td>E2E-90</td>
+<td>10.4</td>
+<td>Mi lista en la cuenta</td>
+<td>Guardar sin sesión, iniciar sesión en otra ventana con otra lista</td>
+<td>Ambas listas quedan unidas en la cuenta</td>
+</tr>
+<tr>
+<td>E2E-91 <code>@smoke</code></td>
+<td>10.5</td>
+<td>Compartir una joya</td>
+<td>Pedir <code>/joyas/{slug}</code> sin JavaScript</td>
+<td>El HTML trae <code>og:title</code>, <code>og:image</code> y <code>og:description</code> de la joya</td>
+</tr>
+<tr>
+<td>E2E-92</td>
+<td>11.3</td>
+<td>Marcar etiquetas</td>
+<td>Admin activa «Más pedido» en una joya y «Nuevo» en otra; un fallo simulado de la API</td>
+<td>Las tarjetas del sitio muestran las etiquetas; con el fallo, el interruptor vuelve a su estado y aparece el error</td>
+</tr>
+<tr>
+<td>E2E-93</td>
+<td>11.4</td>
+<td>Crear una joya</td>
+<td>Admin → Joyas → Nueva, tipo <code>PHR</code></td>
+<td>Se propone el siguiente código libre; al guardar aparece en la tabla y en la vitrina</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="7-cambios-al-modelo-de-datos">7. Cambios al modelo de datos</h2>
+<p>Sobre el modelo del plan v2 §5:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tabla</th>
+<th>Cambio</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>product_types</code></td>
+<td>Los 6 tipos confirmados (<code>PUL</code>, <code>ARO</code>, <code>ANI</code>, <code>COL</code>, <code>CAD</code>, <code>PHR</code>; sin <code>DIJ</code>, D-1); <code>icon_model</code> para el arte de la ficha de tipo</td>
+<td>Vitrina y Elegir</td>
+</tr>
+<tr>
+<td><code>products</code></td>
+<td><code>highlight</code> enum nulo (<code>best_seller</code>, <code>new</code>), editable desde el dashboard</td>
+<td>D-5</td>
+</tr>
+<tr>
+<td><code>attributes</code></td>
+<td>Sembrar <code>modelo</code> por tipo. Sin característica de tono (D-2)</td>
+<td>D-4</td>
+</tr>
+<tr>
+<td><code>product_variants</code></td>
+<td>Sin cambios hasta que el cliente confirme si existen variantes de modelo (D-3)</td>
+<td>D-3</td>
+</tr>
+<tr>
+<td><code>favorites</code> (nueva)</td>
+<td><code>user_id</code>, <code>product_id</code>, <code>created_at</code>; único (usuario, joya)</td>
+<td>Mi lista en la cuenta</td>
+</tr>
+<tr>
+<td><code>users</code></td>
+<td><code>phone</code>, <code>comuna</code>, <code>ring_size</code>, <code>whatsapp_opt_in</code> (todos opcionales)</td>
+<td>D-7</td>
+</tr>
+<tr>
+<td><code>story_milestones</code> (nueva)</td>
+<td><code>when_label</code>, <code>title</code>, <code>text</code>, <code>position</code></td>
+<td>Mi historia</td>
+</tr>
+<tr>
+<td><code>services</code> (nueva)</td>
+<td><code>title</code>, <code>text</code>, <code>icon_type</code>, <code>icon_model</code>, <code>position</code></td>
+<td>Mi historia</td>
+</tr>
+<tr>
+<td><code>site_settings</code> (nueva)</td>
+<td>Clave/valor: número de WhatsApp, enlaces de redes</td>
+<td>Barra, pie, Mi lista</td>
+</tr>
+<tr>
+<td><code>blog_posts</code></td>
+<td><code>art_type</code>, <code>art_model</code>, <code>art_tone</code> (arte de la tarjeta) y <code>related_type_id</code></td>
+<td>Datos</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="8-pendientes-del-negocio-y-mejoras-propuestas">8. Pendientes del negocio y mejoras propuestas</h2>
+<h3 id="81-pendientes">8.1 Pendientes</h3>
+<ol>
+<li><strong>Variantes de modelo (D-3):</strong> ¿un modelo puede tener variantes (y cuáles)? Hoy no hay lógica de negocio confirmada; consultar con el cliente antes del slice 8.</li>
+<li><strong>Modelos por tipo (D-4):</strong> lista de modelos de cada uno de los 6 tipos, para Elegir y para la ficha de la joya.</li>
+<li><strong>Cuarto paso de Elegir (D-13):</strong> ¿se agrega una pregunta basada en una característica confirmada («Para quién», «Ocasión»…)?</li>
+<li><strong>Perfil (D-7):</strong> confirmar teléfono, comuna, talla de anillo y avisos por WhatsApp, y el texto de privacidad.</li>
+<li><strong>Presentación (D-9):</strong> dónde va el texto de presentación.</li>
+<li><strong>WhatsApp (D-12):</strong> número en formato <code>569…</code> para los mensajes con códigos. Pablo lo resuelve al llegar a los sub-slices 3.8 y 3.10.</li>
+<li><strong>Contenido:</strong> enlaces de redes, textos de los 4 hitos y de los servicios.</li>
+<li><strong>Fotos:</strong> sigue pendiente lo del plan v2 (cantidad por joya, estándar y almacenamiento).</li>
+</ol>
+<h3 id="82-mejoras-propuestas-fuera-de-esta-etapa">8.2 Mejoras propuestas (fuera de esta etapa)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mejora</th>
+<th>Origen</th>
+<th>Qué implicaría</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Grabado</strong></td>
+<td>Mockup (etiqueta «Grabable» y vista previa con texto)</td>
+<td>Campo <code>engraving_max_chars</code> por joya, campo de texto en la vista rápida y en Elegir, texto en el mensaje de WhatsApp y vista previa en el arte SVG (el mockup ya lo dibuja en placas y esclavas)</td>
+</tr>
+<tr>
+<td><strong>Tono o acabado</strong></td>
+<td>Mockup (4 tonos, filtro y «Ver en otro tono»)</td>
+<td>Solo si el cliente lo incorpora al negocio: característica filtrable, chips en Vitrina, paso en Elegir y aviso de fabricación a pedido</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="9-riesgos">9. Riesgos</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Riesgo</th>
+<th>Mitigación</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>El acople y el giro con el desplazamiento se ven entrecortados en teléfonos básicos (Redmi Note 8 o inferior)</td>
+<td>Controlador en un solo <code>requestAnimationFrame</code> que escribe variables CSS, sin renders de React por fotograma; solo <code>transform</code>/<code>opacity</code> donde se pueda; sin efectos caros en el teléfono (§4.8); revisión previa con CPU 6× más lenta y <strong>prueba final en un equipo real</strong></td>
+</tr>
+<tr>
+<td>El gesto sobre la gema compite con el desplazamiento vertical</td>
+<td><code>touch-action: pan-y</code> y umbral de 8 px antes de decidir el eje, como en el mockup</td>
+</tr>
+<tr>
+<td>La gema es un control propio, difícil para lectores de pantalla</td>
+<td><code>tablist</code> con <code>aria-selected</code>, teclado completo, nombres accesibles en lupa y botones, anuncio de la sección una sola vez</td>
+</tr>
+<tr>
+<td>Una página única perjudica el posicionamiento en buscadores</td>
+<td>Las joyas tienen URL propia (<code>/joyas/{slug}</code>) con metadatos y sitemap; los artículos conservan <code>/blog/{slug}</code></td>
+</tr>
+<tr>
+<td>Los datos de ejemplo y la API divergen</td>
+<td>Mismos esquemas Zod para ambos y los mismos JSON para el seeder</td>
+</tr>
+<tr>
+<td>Imágenes pesadas para teléfonos básicos</td>
+<td>WebP de 600 y 1200 px, tamaño reservado, carga diferida fuera de pantalla y presupuesto por página (§4.8)</td>
+</tr>
+<tr>
+<td>Cambios de diseño tardíos sobre la gema</td>
+<td>El registro de secciones y la gema <em>headless</em> concentran los cambios en pocos archivos</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</div>
+<script>
+const d = document.getElementById("toc-details");
+if (window.matchMedia("(min-width: 901px)").matches) d.open = true;
+d.addEventListener("click", (e) => { if (e.target.tagName === "A" && !window.matchMedia("(min-width: 901px)").matches) d.open = false; });
+</script>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+mermaid.initialize({ startOnLoad: true, theme: dark ? "dark" : "neutral", securityLevel: "strict",
+  flowchart: { htmlLabels: true, curve: "basis" }, fontFamily: "ui-sans-serif, system-ui, sans-serif" });
+</script>
+</body>
+</html>
